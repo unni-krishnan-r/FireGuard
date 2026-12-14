@@ -1,0 +1,22 @@
+{"id":"TEL-F01","input":"DATA,B1-F1-R101,301,28.4,64.2,315,1802\n","expected":["first"],"unavailable":0}
+{"id":"TEL-F02","input":"DATA,B1-F1-R101,8,28.2,64.8,-1,1810\n","expected":["first"],"unavailable":1}
+{"id":"TEL-F03","input":"DATA,B1-F1-R101,304,nan,nan,318,1804\n","expected":["first"],"unavailable":2}
+{"id":"TEL-F04","input":"DATA,B1-F1-R101,305,28.4,64.1,318,-1\n","expected":["first"],"unavailable":1}
+{"id":"TEL-F05","input":"DATA,B1-F1-R101,12,nan,nan,-1,-1\n","expected":["first"],"unavailable":4}
+{"id":"TEL-F06","input":"DATA,B1-F1-R101,301,28.4,64.2,315,1802\nDATA,B1-F1-R102,86,27.9,63.8,327,1840\nDATA,B1-F2-R201,14,29.1,62.4,-1,1758\nDATA,B1-F1-R101,302,28.5,64.1,317,1800\nDATA,B1-F1-R102,87,27.9,63.7,328,1836\n","expected":["first","first","first","next","next"],"unavailable":1}
+{"id":"TEL-F07","input":"DATA,B1-F1-R101,410,28.4,64.2,315,1802\nDATA,B1-F1-R101,411,28.4,64.1,316,1800\nDATA,B1-F1-R101,414,28.5,64.0,319,1798\n","expected":["first","next","gap"],"unavailable":0}
+{"id":"TEL-F08","input":"DATA,B1-F1-R101,520,28.4,64.2,315,1802\nDATA,B1-F1-R101,520,28.4,64.2,315,1802\n","expected":["first","duplicate"],"unavailable":0}
+{"id":"TEL-F09","input":"DATA,B1-F1-R101,600,28.4,64.2,315,1802\nDATA,B1-F1-R101,602,28.5,64.1,317,1799\nDATA,B1-F1-R101,601,28.4,64.2,316,1800\nDATA,B1-F1-R101,603,28.5,64.0,318,1797\n","expected":["first","gap","late_fill","next"],"unavailable":0}
+{"id":"TEL-F10","input":"DATA,B1-F1-R101,1489,28.4,64.2,315,1802\nDATA,B1-F1-R101,1,28.3,64.4,-1,1805\nDATA,B1-F1-R101,2,28.3,64.4,-1,1807\n","expected":["first","possible_restart","next"],"unavailable":2}
+{"id":"TEL-F11","input":"DATA,B1-F1-R101,4294967295,28.4,64.2,315,1802\n","expected":["first"],"unavailable":0}
+{"id":"TEL-F12","input":"DATA,B1-F1-R101,4294967294,28.4,64.2,315,1802\nDATA,B1-F1-R101,4294967295,28.4,64.1,316,1800\nDATA,B1-F1-R101,0,28.5,64.0,317,1798\nDATA,B1-F1-R101,1,28.5,64.0,318,1796\n","expected":["first","next","rollover","next"],"unavailable":0}
+{"id":"TEL-F13","input":"DATA,B1-F1-R101,701,28.4,64.2,4096,1802\n","expected":["invalid:measurement"],"unavailable":0}
+{"id":"TEL-F14","input":"DATA,B1-F1-R101,702,28.4,64.2,315,-2\n","expected":["invalid:measurement"],"unavailable":0}
+{"id":"TEL-F15","input":"DATA,B1-F1-R101,703,inf,-inf,315,1802\nDATA,B1-F1-R101,704,-inf,inf,316,1801\n","expected":["invalid:measurement","invalid:measurement"],"unavailable":0}
+{"id":"TEL-F16","input":"DATA,B1-F1-R101,705,28.4,64.2,abc,1802\n","expected":["malformed:integer"],"unavailable":0}
+{"id":"TEL-F17","input":"DATA,B1-F1-R101,801,28.4,64.2,315\n","expected":["malformed:field_count"],"unavailable":0}
+{"id":"TEL-F18","input":"DATA,B1-F1-R101,802,28.4,64.2,315,1802,123456\n","expected":["malformed:field_count"],"unavailable":0}
+{"id":"TEL-F19","input":"DATA,,803,28.4,64.2,315,1802\n","expected":["invalid:room"],"unavailable":0}
+{"id":"TEL-F20","input":"[WIFI] Connection lost\r\n","expected":["diagnostic"],"unavailable":0}
+{"id":"TEL-F21","input":"DATA,B1-F1-R101,804,28.4,64.2,315,1","expected":["malformed:truncated"],"unavailable":0}
+{"id":"TEL-F22","input":"\n","expected":["empty"],"unavailable":0}

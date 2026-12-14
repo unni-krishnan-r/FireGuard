@@ -1,0 +1,303 @@
+[
+  {
+    "at_s": 98.0,
+    "config": "offline-experimental-1",
+    "idempotency_key": "1d58b341cf3b9c809717056a49c8134c5b55ba9b233f3173ee97a0a8856eaab3",
+    "kind": "telemetry",
+    "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+    "payload": {
+      "advisory": {
+        "hybrid_review": false,
+        "ml_review": false,
+        "rule_review": false,
+        "score": 0.0009421974903527382
+      },
+      "fields": {
+        "flame_adc": {
+          "quality": "valid",
+          "value": 1899
+        },
+        "humidity_pct": {
+          "quality": "valid",
+          "value": 54.4
+        },
+        "mq2_adc": {
+          "quality": "valid",
+          "value": 312
+        },
+        "temperature_c": {
+          "quality": "valid",
+          "value": 25.0
+        }
+      },
+      "sequence": 350
+    },
+    "room": "B1-F1-R101",
+    "schema": "fireguard.proposal.v1",
+    "stream": "510da7d443609bc0",
+    "synthetic": true
+  },
+  {
+    "at_s": 82.0,
+    "config": "offline-experimental-1",
+    "idempotency_key": "a6c1ad97e7a3db882fe76967b68d93c8b985057f0933a9586f186ba8bcfd2d79",
+    "kind": "incident",
+    "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+    "payload": {
+      "action": "open",
+      "advisory": {
+        "hybrid_review": true,
+        "ml_review": true,
+        "rule_review": true,
+        "score": 0.9955357142857143
+      },
+      "at_s": 82.0,
+      "baseline_ready": true,
+      "config_version": "offline-experimental-1",
+      "contributors": [
+        "temperature_c",
+        "mq2_adc"
+      ],
+      "evidence": [
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "TEMP.DEVIATION",
+          "sensor": "temperature_c",
+          "threshold": 29.9,
+          "value": 34.1
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "TEMP.TREND",
+          "sensor": "temperature_c",
+          "threshold": 0.35,
+          "value": 0.46409090909090933
+        },
+        {
+          "comparison": ">",
+          "role": "hold",
+          "rule": "GAS.HOLD",
+          "sensor": "mq2_adc",
+          "threshold": 600,
+          "value": 799
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "GAS.DEVIATION",
+          "sensor": "mq2_adc",
+          "threshold": 537.5,
+          "value": 799
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "GAS.TREND",
+          "sensor": "mq2_adc",
+          "threshold": 22,
+          "value": 24.204545454545453
+        },
+        {
+          "comparison": "<",
+          "role": "hold",
+          "rule": "OPTICAL.DEVIATION_HOLD",
+          "sensor": "flame_adc",
+          "threshold": 1760.5,
+          "value": 1644
+        }
+      ],
+      "health": "HEALTHY",
+      "incident_id": "668d676d902712915f1ab999",
+      "previous": "UNKNOWN",
+      "previous_health": "HEALTHY",
+      "reasons": [
+        "CORROBORATED",
+        "BASELINE_REJECTED",
+        "PERSISTENT"
+      ],
+      "room": "B1-F1-R102",
+      "seq": 342,
+      "severity": "WARNING",
+      "transition_id": "a6746a1996c4b9bc158049d5"
+    },
+    "room": "B1-F1-R102",
+    "schema": "fireguard.proposal.v1",
+    "stream": "510da7d443609bc0",
+    "synthetic": true
+  },
+  {
+    "at_s": 110.0,
+    "config": "offline-experimental-1",
+    "idempotency_key": "13e3258cbf9eb04a62d99d077f00db6576a6e424b5941d28ea361b874f430b42",
+    "kind": "severity",
+    "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+    "payload": {
+      "action": "escalate",
+      "advisory": {
+        "hybrid_review": true,
+        "ml_review": true,
+        "rule_review": true,
+        "score": 1.0
+      },
+      "at_s": 110.0,
+      "baseline_ready": true,
+      "config_version": "offline-experimental-1",
+      "contributors": [
+        "temperature_c",
+        "mq2_adc",
+        "flame_adc"
+      ],
+      "evidence": [
+        {
+          "comparison": ">=",
+          "role": "critical",
+          "rule": "TEMP.CRITICAL",
+          "sensor": "temperature_c",
+          "threshold": 60,
+          "value": 60.2
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "TEMP.ABS",
+          "sensor": "temperature_c",
+          "threshold": 43,
+          "value": 60.2
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "TEMP.DEVIATION",
+          "sensor": "temperature_c",
+          "threshold": 29.9,
+          "value": 60.2
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "TEMP.TREND",
+          "sensor": "temperature_c",
+          "threshold": 0.35,
+          "value": 0.9286363636363638
+        },
+        {
+          "comparison": ">=",
+          "role": "critical",
+          "rule": "GAS.CRITICAL",
+          "sensor": "mq2_adc",
+          "threshold": 2100,
+          "value": 2125
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "GAS.ABS",
+          "sensor": "mq2_adc",
+          "threshold": 800,
+          "value": 2125
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "GAS.DEVIATION",
+          "sensor": "mq2_adc",
+          "threshold": 537.5,
+          "value": 2125
+        },
+        {
+          "comparison": ">=",
+          "role": "support",
+          "rule": "GAS.TREND",
+          "sensor": "mq2_adc",
+          "threshold": 22,
+          "value": 48.018181818181816
+        },
+        {
+          "comparison": "<=",
+          "role": "support",
+          "rule": "OPTICAL.ABS",
+          "sensor": "flame_adc",
+          "threshold": 1250,
+          "value": 887
+        },
+        {
+          "comparison": "<=",
+          "role": "support",
+          "rule": "OPTICAL.DEVIATION",
+          "sensor": "flame_adc",
+          "threshold": 1620.5,
+          "value": 887
+        },
+        {
+          "comparison": "<=",
+          "role": "support",
+          "rule": "OPTICAL.TREND",
+          "sensor": "flame_adc",
+          "threshold": -15,
+          "value": -27.10909090909091
+        }
+      ],
+      "health": "HEALTHY",
+      "incident_id": "668d676d902712915f1ab999",
+      "previous": "WARNING",
+      "previous_health": "HEALTHY",
+      "reasons": [
+        "CRITICAL_OVERRIDE",
+        "CORROBORATED",
+        "BASELINE_REJECTED",
+        "IMMEDIATE"
+      ],
+      "room": "B1-F1-R102",
+      "seq": 356,
+      "severity": "CRITICAL",
+      "transition_id": "7745a6bb94e642227cb2339b"
+    },
+    "room": "B1-F1-R102",
+    "schema": "fireguard.proposal.v1",
+    "stream": "510da7d443609bc0",
+    "synthetic": true
+  },
+  {
+    "at_s": 132.0,
+    "config": "offline-experimental-1",
+    "idempotency_key": "fba75ee18401b62b8682db76f38ff0e39e5e303f0ffd8e91faee30fea73d75ca",
+    "kind": "health",
+    "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+    "payload": {
+      "action": "health",
+      "advisory": {
+        "hybrid_review": true,
+        "ml_review": false,
+        "rule_review": true,
+        "score": null
+      },
+      "at_s": 132.0,
+      "baseline_ready": true,
+      "config_version": "offline-experimental-1",
+      "contributors": [],
+      "evidence": [],
+      "health": "OFFLINE",
+      "incident_id": "668d676d902712915f1ab999",
+      "previous": "CRITICAL",
+      "previous_health": "STALE",
+      "reasons": [
+        "TELEMETRY_OFFLINE",
+        "ACTIVE_HELD"
+      ],
+      "room": "B1-F1-R102",
+      "seq": null,
+      "severity": "CRITICAL",
+      "transition_id": "a2daa914a83c58a5d1822f58"
+    },
+    "room": "B1-F1-R102",
+    "schema": "fireguard.proposal.v1",
+    "stream": "510da7d443609bc0",
+    "synthetic": true
+  }
+]

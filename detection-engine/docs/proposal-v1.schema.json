@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FireGuard offline handover proposal, not a server API",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","notice","kind","idempotency_key","stream","room","synthetic","at_s","config","model","payload"],
+  "properties": {
+    "schema": {"const":"fireguard.proposal.v1"},
+    "notice": {"const":"SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY"},
+    "kind": {"enum":["incident","severity","health","telemetry"]},
+    "idempotency_key": {"$ref":"#/$defs/hash"},
+    "stream": {"type":"string","pattern":"^[a-f0-9]{16}$"},
+    "room": {"type":"string","pattern":"^B[0-9]+-F[0-9]+-R[0-9]+$","maxLength":15},
+    "synthetic": {"type":"boolean"},
+    "at_s": {"type":"number","minimum":0},
+    "config": {"type":"string"},
+    "model": {"oneOf":[{"type":"null"},{"$ref":"#/$defs/hash"}]},
+    "payload": {"type":"object","required":["advisory"],
+                "properties":{"advisory":{"$ref":"#/$defs/advisory"}}}
+  },
+  "if":{"properties":{"kind":{"const":"telemetry"}}},
+  "then":{"properties":{"payload":{
+    "required":["sequence","fields"],
+    "properties":{
+      "sequence":{"$ref":"#/$defs/sequence"},
+      "fields":{"type":"object","maxProperties":4,"required":["temperature_c","humidity_pct","mq2_adc","flame_adc"],
+                "additionalProperties":{"$ref":"#/$defs/reading"}}
+    }}}},
+  "else":{"properties":{"payload":{
+    "required":["transition_id","incident_id","action","room","at_s","seq","previous","severity","previous_health","health","reasons","contributors","evidence","config_version","baseline_ready"],
+    "properties":{
+      "transition_id":{"$ref":"#/$defs/id"},
+      "incident_id":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/id"}]},
+      "action":{"enum":["open","escalate","close","state","health"]},
+      "seq":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/sequence"}]},
+      "severity":{"$ref":"#/$defs/severity"},"previous":{"$ref":"#/$defs/severity"},
+      "health":{"$ref":"#/$defs/health"},"previous_health":{"$ref":"#/$defs/health"},
+      "at_s":{"type":"number","minimum":0},"room":{"$ref":"#/properties/room"},
+      "baseline_ready":{"type":"boolean"},"config_version":{"type":"string"},
+      "evidence":{"type":"array","items":{"type":"object","required":["sensor","rule","role","value","threshold","comparison"]}},
+      "reasons":{"type":"array","items":{"type":"string"}},
+      "contributors":{"type":"array","items":{"type":"string"}}
+    }}}},
+  "$defs":{
+    "severity":{"enum":["UNKNOWN","NORMAL","WATCH","WARNING","CRITICAL"]},
+    "health":{"enum":["STARTUP","HEALTHY","DEGRADED","RECOVERING","STALE","OFFLINE"]},
+    "advisory":{"type":"object","additionalProperties":false,
+      "required":["score","rule_review","ml_review","hybrid_review"],
+      "properties":{"score":{"type":["number","null"],"minimum":0,"maximum":1},
+                    "rule_review":{"type":"boolean"},"ml_review":{"type":"boolean"},
+                    "hybrid_review":{"type":"boolean"}}},
+    "id":{"type":"string","pattern":"^[a-f0-9]{24}$"},
+    "hash":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "sequence":{"type":"integer","minimum":0,"maximum":4294967295},
+    "reading":{"type":"object","required":["value","quality"],"properties":{
+      "quality":{"enum":["valid","invalid","unavailable"]},"value":{"type":["number","null"]}},
+      "if":{"properties":{"quality":{"const":"valid"}}},
+      "then":{"properties":{"value":{"type":"number"}}},
+      "else":{"properties":{"value":{"type":"null"}}}}
+  }
+}
