@@ -102,7 +102,8 @@ def test_streaming_batch_parity(fitted):
                     rt.process(Input(source, at, silent_room=run_data["room"]))
                     continue
                 event, = decode(source, [wire.encode("ascii")])
-                _, advice = rt.process(Input(source, at, event))
+                snap, advice = rt.process(Input(source, at, event))
+                np.testing.assert_equal(np.asarray(vector(snap)), batch.x[index])
                 assert target == batch.y[index]
                 assert (advice.score is not None) == batch.available[index]
                 assert (advice.rule_review, advice.ml_review, advice.hybrid_review) == (
@@ -347,3 +348,77 @@ def test_seeded_faults_and_recovery():
             assert rt.counts["ignored_temporal"] > 0 and rt.counts["invalid"] > 0
             return rt.health()
     assert replay() == replay()
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("nan"), -0.1, 1.1, True])
+def test_bad_prediction_then_silence(fitted, bad):
+    _, path, pin = fitted
+    with Runtime(replace(CFG, mode="hybrid", model=path, trusted_sha256=pin)) as rt:
+        opening, _ = rt.process(sample(1, 0, 2300))
+        rt.advisor.model.score = lambda row: bad
+        snap, advice = rt.process(sample(2, 1, 2300))
+        assert advice.hybrid_review and advice.score is None
+        assert rt.health()["effective"] == "rule"
+        silent, _ = rt.process(Input(SRC, 120, silent_room=ROOM))
+        assert silent.incident_id == snap.incident_id == opening.incident_id
+        assert silent.incident_id and silent.severity == Severity.CRITICAL
+
+
+def test_portable_inputs(fitted):
+    _, path, pin = fitted
+    model = load(path, pin)
+    for value in (np.inf, -np.inf, True):
+        with pytest.raises(ValueError):
+            model.score([value]*len(SCHEMA))
+
+
+def test_pinned_damage(fitted, tmp_path):
+    _, path, pin = fitted
+    original = path.read_bytes()
+    obj = json.loads(original)
+    target = tmp_path/"forest.json"
+
+    def reject(raw):
+        target.write_bytes(raw)
+        with pytest.raises(ValueError):
+            load(target, hashlib.sha256(raw).hexdigest())
+
+    reject(original[:-3])
+    reject(b'{"threshold":0.9,' + original[1:])
+    reject(original + b" "*8_000_000)
+    for key in ("notice", "selected", "seed", "dataset_manifest_sha256", "corpus_hashes",
+                "importance", "implementation", "features", "format", "rule_version",
+                "python", "versions"):
+        reject(json.dumps({k: v for k, v in obj.items() if k != key}).encode())
+    deep = [[0, 1, i+1, i+2] if i % 2 == 0 else [0] for i in range(34)] + [[1]]
+    for tree in ([[32, 0, 1, 2], [0], [1]], [[0, np.inf, 1, 2], [0], [1]],
+                 [[0], [1]], [[0, 0, 0, 1], [1]], [[0, 0, 1, 1], [0]],
+                 [[True]], [[-1]], [[np.nan]], [[0]]*4096, deep, [[0, 1]]):
+        reject(json.dumps(dict(obj, trees=[tree, *obj["trees"][1:]])).encode())
+
+
+def test_training_without_test_file(fitted, tmp_path):
+    data, model, pin = fitted
+    for name in ("train.jsonl", "validation.jsonl", "manifest.json"):
+        (tmp_path/name).write_bytes((data/name).read_bytes())
+    assert train(tmp_path, tmp_path/"fit")["sha256"] == pin
+    np.testing.assert_equal(load(model, pin).fill, np.nanmedian(extract(data, "train").x, axis=0))
+
+
+def test_label_independence_and_seed_reuse(fitted, monkeypatch):
+    data, _, _ = fitted
+    runs = list(read_runs(data, "validation"))[:2]
+    monkeypatch.setattr("detection_engine.research.read_runs", lambda *_: iter(map(dict, runs)))
+    initial = extract(data, "validation")
+    for run_data in runs:
+        for row in run_data["rows"]:
+            row[3] = 1-row[3]
+    changed = extract(data, "validation")
+    np.testing.assert_equal(changed.y, 1-initial.y)
+    np.testing.assert_equal(initial.x, changed.x)
+    runs[1]["seed"] = runs[0]["seed"]
+    with pytest.raises(ValueError, match="repeated group"):
+        extract(data, "validation")
+    runs[0]["rows"][0][3] = 2
+    with pytest.raises(ValueError, match="binary target"):
+        extract(data, "validation")

@@ -15,21 +15,38 @@ ROOMS = ("B1-F1-R101", "B1-F1-R102")
 
 def serial_chunks(port: str, baud: int = 115200, timeout: float = 1.0,
                   retries: int = 3, delay: float = 0.5,
-                  opener: Callable = serial.Serial, *, heartbeat: bool = False) -> Iterator[bytes | None]:
+                  opener: Callable = serial.Serial, *, heartbeat: bool = False,
+                  status: Callable | None = None) -> Iterator[bytes | None]:
     """Finite lifetime retry budget. Close generator when stopping early."""
     if not port or baud <= 0 or timeout <= 0 or delay < 0 or retries < 0:
         raise ValueError("invalid serial configuration")
     if not isfinite(timeout) or not isfinite(delay):
         raise ValueError("non-finite serial timing")
     for attempt in range(retries + 1):
+        reason = "closed"
+        opened = False
         try:
             with opener(port=port, baudrate=baud, timeout=timeout) as device:
+                opened = True
+                if status:
+                    status("connected")
                 while device.is_open:
+                    started = time.monotonic()
                     chunk = device.read(256)
+                    if not chunk:
+                        # Some injected drivers return empty reads immediately.
+                        # Avoid a spin without double-waiting after a blocking read.
+                        remaining = min(timeout, .05) - (time.monotonic() - started)
+                        if remaining > 0:
+                            time.sleep(remaining)
                     if chunk or heartbeat:  # b'' means timeout, not an end of line
                         yield chunk
+        except PermissionError:
+            reason = "permission_denied"
         except OSError:  # includes pyserial SerialException
-            pass
+            reason = "read_failed" if opened else "open_failed"
+        if status:
+            status(reason)
         yield None
         if attempt < retries:
             time.sleep(delay)

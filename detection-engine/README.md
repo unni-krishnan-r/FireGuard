@@ -1,9 +1,33 @@
-# FireGuard telemetry and offline experiments
+# FireGuard telemetry and offline integration candidate
 
 Member 1 offline ingestion workspace for Windows AMD64 and Python 3.13.14.
-No hardware, backend or frontend is needed for these commands.
+No hardware, backend or frontend is needed for the offline commands here.
+
+[Day 02 RC1 installation](docs/release-candidate.md) ·
+[Recording and replay](docs/gateway.md) ·
+[Firmware readiness and physical hold points](docs/firmware-readiness.md)
+
+Only the explicit `live` command can open a selected port. Physical work is on
+hold pending clearance. Use `record-demo` for the offline serial path.
 
 **SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY**
+
+[Day 02 C runtime verification](docs/day2-batch-c.md) ·
+[Checkpoint recovery and troubleshooting](docs/runtime-recovery.md) ·
+[Integrated benchmark data](docs/day2-runtime-results.json)
+
+Open each local SQLite checkpoint with only one runtime at a time. Stop its
+owner before running the health command. Keep the database and any WAL files
+together when investigating recovery. Do not reset the checkpoint to clear an error.
+
+[Day 02 B paired results](docs/day2-batch-b.md) · [Frozen stress protocol](docs/day2-protocol.md) ·
+[Machine-readable summary](docs/day2-results.json)
+
+The default hybrid review policy remains `original`. For the selected offline
+experiment, add `--review-policy persistent` to the demo below. This requires
+one more consecutive high score for an extra hybrid review. It reduced nuisance
+starts but delayed some reviews. Rule severity, incidents and the two-score
+ML comparison remain independent of that choice.
 
 [Measured results](docs/day1-results.md) · [Engineering reference](docs/release.md) ·
 [Evaluation protocol](docs/evaluation-protocol.md) · [Member 2 proposal](docs/member-2.md)
@@ -82,7 +106,7 @@ for a different stream session, configuration or time origin.
 & $p -m pytest -q -k TEL-F
 ```
 
-The CLI never opens a serial port. The default mixed run reports 22 accepted
+The synthetic commands above never open a serial port. The default mixed run reports 22 accepted
 records (including repeats), 8 unavailable fields, 1 invalid record, 2 malformed
 records, 1 disconnect and 6 continuity events beyond first/next/normal rollover.
 These are parser counts, not unique samples or confirmed wireless losses.

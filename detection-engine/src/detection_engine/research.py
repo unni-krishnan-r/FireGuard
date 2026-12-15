@@ -36,10 +36,11 @@ class Batch:
 
 def extract(directory: Path, split: str) -> Batch:
     rows, groups = [], []
-    ids, rooms = set(), set()
+    ids, rooms, seeds = set(), set(), set()
     for run in read_runs(directory, split):
-        if run["room"] in rooms or run["run"] in ids:
+        if run["room"] in rooms or run["run"] in ids or run["seed"] in seeds:
             raise ValueError("repeated group")
+        seeds.add(run["seed"])
         ids.add(run["run"])
         rooms.add(run["room"])
         monitor = Monitor(CFG)
@@ -47,6 +48,8 @@ def extract(directory: Path, split: str) -> Batch:
         begin = len(rows)
         scheduled = run.pop("rows")
         for at, raw, delivered, target in scheduled:
+            if type(target) is not int or target not in (0, 1):
+                raise ValueError("expected binary target")
             if not delivered:
                 monitor.tick(src, run["room"], at)
                 continue
@@ -68,14 +71,39 @@ def extract(directory: Path, split: str) -> Batch:
     return Batch(*(np.asarray(column) for column in zip(*rows)), groups)
 
 
+def _matrix(x):
+    x = np.asarray(x)
+    if (x.ndim != 2 or not x.shape[1] or x.dtype.kind not in "iuf"
+            or not np.isfinite(x).all()):
+        raise ValueError("expected finite imputed matrix")
+    return x.astype(float, copy=False)
+
+
 def fit_forest(x, y, count, depth, seed, columns=None):
     """Bootstrap CART with random subspaces and train-only histogram cut points."""
+    x, y = _matrix(x), np.asarray(y)
+    if (not len(x) or y.shape != (len(x),) or y.dtype.kind not in "biuf"
+            or not ((y == 0) | (y == 1)).all()):
+        raise ValueError("expected one binary label per row")
+    if (type(count) is not int or not 1 <= count <= 128
+            or type(depth) is not int or not 0 <= depth <= 16
+            or type(seed) is not int or seed < 0):
+        raise ValueError("invalid forest configuration")
     rng = np.random.default_rng(seed)
     columns = np.asarray(columns if columns is not None else range(x.shape[1]))
+    if (columns.ndim != 1 or not columns.size or columns.dtype.kind not in "iu"
+            or len(np.unique(columns)) != len(columns)
+            or columns.min() < 0 or columns.max() >= x.shape[1]):
+        raise ValueError("invalid feature subset")
     cuts, encoded = {}, {}
     for col in columns:
-        levels = np.unique(np.quantile(x[:, col], np.linspace(0, 1, 65)))
-        edges = (levels[:-1] + levels[1:]) / 2
+        values = x[:, col]
+        # Scale only extreme columns to keep interpolation and sums finite.
+        scale = 4 if np.max(np.abs(values)) > np.finfo(float).max / 2 else 1
+        levels = np.unique(np.quantile(values / scale, np.linspace(0, 1, 65)))
+        edges = (levels[:-1] + levels[1:]) / 2 * scale
+        # Adjacent floats may round the midpoint up, losing the right bin.
+        edges = np.where(edges >= levels[1:] * scale, levels[:-1] * scale, edges)
         cuts[col] = edges
         encoded[col] = np.searchsorted(edges, x[:, col], side="left")
     importance = np.zeros(x.shape[1])
@@ -87,6 +115,8 @@ def fit_forest(x, y, count, depth, seed, columns=None):
             n = len(idx)
             positives = int(y[idx].sum())
             pos = len(nodes)
+            if pos >= 4095:
+                raise ValueError("tree exceeds portable node limit")
             nodes.append([positives / n])
             if not remaining or n < 12 or positives in (0, n):
                 return pos
@@ -103,7 +133,7 @@ def fit_forest(x, y, count, depth, seed, columns=None):
                     continue
                 hits = np.bincount(bins, weights=y[idx], minlength=size).cumsum()[:-1]
                 # Reduction of weighted Gini impurity, omitting a common factor of 2.
-                gain = (hits*n-left*positives)**2 / np.maximum(1, left*(n-left)*n)
+                gain = (hits*n-left*positives)**2 / np.maximum(1, left.astype(float)*(n-left)*n)
                 gain[~good] = 0
                 b = int(gain.argmax())
                 if gain[b] > best:
@@ -125,6 +155,9 @@ def fit_forest(x, y, count, depth, seed, columns=None):
 
 def predict(trees, x):
     """Independent vectorized scorer for training and export parity tests."""
+    x = _matrix(x)
+    if not trees:
+        raise ValueError("empty forest")
     scores = np.zeros(len(x))
     for tree in trees:
         pending = [(0, np.arange(len(x)))]

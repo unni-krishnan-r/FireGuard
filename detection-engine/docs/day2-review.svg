@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356">
+<title>Day 02 paired hybrid review trade-offs</title>
+<rect width="960" height="356" rx="12" fill="#112436"/>
+<g fill="#f1f5f9" font-family="Segoe UI, sans-serif" font-size="16">
+<text x="28" y="38" font-size="24">Hybrid review on the same scripted events</text>
+<text x="28" y="66" fill="#ffcf89">SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY</text>
+<text x="200" y="105">Nuisance starts</text>
+<text x="28" y="140">Final / original</text>
+<rect x="200" y="127" width="73.4" height="15" fill="#8dbaef"/><text x="362" y="140">70</text>
+<text x="28" y="172">Final / persistent</text>
+<rect x="200" y="159" width="61.8" height="15" fill="#67dfc7"/><text x="362" y="172">59</text>
+<text x="28" y="226">Shift / original</text>
+<rect x="200" y="213" width="152.0" height="15" fill="#8dbaef"/><text x="362" y="226">145</text>
+<text x="28" y="258">Shift / persistent</text>
+<rect x="200" y="245" width="108.0" height="15" fill="#67dfc7"/><text x="362" y="258">103</text>
+<text x="452" y="105">Median delay (s)</text>
+<rect x="452" y="127" width="98.9" height="15" fill="#8dbaef"/><text x="614" y="140">6.41</text>
+<rect x="452" y="159" width="129.3" height="15" fill="#67dfc7"/><text x="614" y="172">8.38</text>
+<rect x="452" y="213" width="125.0" height="15" fill="#8dbaef"/><text x="614" y="226">8.1</text>
+<rect x="452" y="245" width="152.0" height="15" fill="#67dfc7"/><text x="614" y="258">9.85</text>
+<text x="704" y="105">Matched events</text>
+<rect x="704" y="127" width="152.0" height="15" fill="#8dbaef"/><text x="866" y="140">92/100</text>
+<rect x="704" y="159" width="152.0" height="15" fill="#67dfc7"/><text x="866" y="172">92/100</text>
+<rect x="704" y="213" width="122.3" height="15" fill="#8dbaef"/><text x="866" y="226">74/80</text>
+<rect x="704" y="245" width="122.3" height="15" fill="#67dfc7"/><text x="866" y="258">74/80</text>
+<text x="28" y="314">Bars start at zero. Delay uses matched starts only.</text><text x="28" y="338">A review already active before onset does not earn a match.</text></g></svg>

@@ -1,0 +1,14 @@
+{
+  "format": "fireguard-independent-annotations-1",
+  "session_id": null,
+  "session_manifest_sha256": null,
+  "room": null,
+  "start_elapsed_s": null,
+  "end_elapsed_s": null,
+  "label": "unknown",
+  "time_alignment_uncertainty_s": null,
+  "evidence_reference": null,
+  "observer_code": null,
+  "review_status": "unreviewed",
+  "revision": 1
+}

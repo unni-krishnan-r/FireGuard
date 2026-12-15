@@ -117,6 +117,12 @@ def fuse(features: dict[Sensor, Features], baseline: Baseline, cfg: Settings) ->
     critical = any(e.role == "critical" for e in evidence)
     if critical:
         reasons.append("CRITICAL_OVERRIDE")
+        # A rail may indicate a fault or an extreme response. Preserve the
+        # override while distinguishing support outside the clipped channel.
+        if any(e.role == "critical" and features[e.sensor].saturated for e in evidence):
+            independent = any(features[s].usable for s in contributors)
+            reasons.append("CRITICAL_RAIL_WITH_SUPPORT" if independent
+                           else "CRITICAL_RAIL_NO_USABLE_SUPPORT")
     if len(contributors) >= cfg.corroboration:
         reasons.append("CORROBORATED")
     if contributors and any(e.role == "opposite" for e in evidence):

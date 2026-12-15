@@ -46,6 +46,14 @@ cause repeats. Receiver deduplication and transactional acceptance are essential
 The mock keeps unique keys only within its own lifetime. It cannot prove
 production exactly-once effects. Standalone runtime never sends to a service.
 
+Batch C retains this proposal. Both ACK flags must be booleans. A malformed
+ACK or ordinary exception from the adapter counts as a retryable failure. A
+receiver can see the same key again after acceptance if the local delete
+did not commit. The oldest deferred live row blocks later live rows. Once a
+row is dead, later rows can proceed, so a receiver must handle missing earlier
+events explicitly. Calls are synchronous. Any future adapter must impose its
+own bounded transport deadlines. See [local recovery](runtime-recovery.md).
+
 ## Questions before implementation
 
 1. Which registered hardware identifier and assignment revision establish room
@@ -65,3 +73,31 @@ production exactly-once effects. Standalone runtime never sends to a service.
 
 Phase 15 remains blocked pending joint decisions, a real adapter, authorization
 and integration tests. No production delivery has been attempted.
+
+## Day 02 RC1 handover | provisional only
+
+Use [the Gateway contract](contract.md), [the proposal schema](proposal-v1.schema.json),
+[four synthetic payloads](proposal-examples.json) and the
+[mock recording recipe](gateway.md). Run the offline demo in README.md and
+inspect its local mock.jsonl for accepted examples. No service URL, remote
+credentials, dispatch, receiver or central schema is implemented.
+
+| Topic | Receiver interpretation to review |
+| --- | --- |
+| Room | Uppercase Bdigits-Fdigits-Rdigits, at most 15 bytes. Confirm mapping independently. |
+| Severity | UNKNOWN, NORMAL, WATCH, WARNING, CRITICAL. NORMAL is an experimental state with limited evidence. |
+| Health | STARTUP, HEALTHY, DEGRADED, STALE, OFFLINE, RECOVERING. Health does not resolve an incident. |
+| Lifecycle | WATCH can open an incident. open, escalate and close share incident_id. Other changes use state or health. Transitions can emit multiple kinds. |
+| Evidence | reasons carries quality, continuity and lifecycle codes such as GAS_SATURATED, GAP, CRITICAL_OVERRIDE, ACTIVE_HELD and RECOVERED. Inspect contributors and evidence sensor, rule, role, value, threshold and comparison. Accept additional reason codes. |
+| Time | at_s is elapsed input time. Session received_utc is host ingestion. Do not assume device UTC. |
+| Configuration | config is offline-experimental-1 by default. model is the actual trusted digest or null. Session metadata adds fireguard-forest-1 and review policy. Null scores are abstentions. |
+| Provenance | synthetic identifies the origin. The expanded notice enum distinguishes mock serial, selected serial input, recorded replay, synthetic scenarios and generic experimental sources. Replay of a physical recording still has synthetic=false. Inspect notice and keep replay isolated. |
+| Delivery | Use idempotency_key per envelope. A transition_id groups related changes. Retryable failures keep the oldest live key. Only typed positive ACKs with matching keys authorize deletion. |
+
+The envelope keys are unchanged. Older strict validators accepting only the
+synthetic notice need joint review before any new source type is exchanged.
+Older persisted v1 rows retain their original notice. The source prefix and
+stream digest are local conventions, not proof of provenance. Agree on explicit
+source and session fields, policy and unit versions, execution versus acquisition
+time, authenticated registration, durable acceptance, retention and ordering
+before promoting any new contract. Recordings and raw diagnostics stay local.

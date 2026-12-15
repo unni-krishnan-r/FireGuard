@@ -37,6 +37,25 @@ admission, hysteresis, evidence, quality states and clocks. Settings has an
 unknown physical optical direction by default. The research artifact is for
 the default synthetic falling profile only.
 
+### Day 02 review experiments
+
+`Config.review_policy` defaults to `original`. The demo, runtime, replay and
+benchmark commands accept `--review-policy`. Only the extra hybrid flag changes.
+`persistent` requires three eligible high scores and one usable contributor.
+`corroborated` requires two high scores and two distinct usable contributors.
+The latter failed the development delay limit. Both leave the two-score ML
+indicator visible. The per-room streak is volatile and bounded at two or three.
+Runtime health reports the configured policy. Check `effective` separately for
+rule fallback. A rule-only run has no added ML review regardless of policy.
+
+Critical ADC rails still trigger the override and degraded health. The additional
+reason `CRITICAL_RAIL_WITH_SUPPORT` identifies current evidence on at least one
+other usable primary sensor. `CRITICAL_RAIL_NO_USABLE_SUPPORT` leaves the
+cause unresolved. Neither reason changes recovery or proves a hazard or fault.
+The [paired experiment](day2-batch-b.md) measures review edges separately from
+monitor incident IDs. The original training and evaluation commands continue
+to use the Day 01 protocol.
+
 ## Data generation and evaluation
 
 `corpus` creates one JSONL file per partition and a manifest. The unit of
@@ -100,6 +119,10 @@ trust a digest shipped alongside unknown model bytes.
 
 ## Operation and recovery
 
+See [runtime diagnostics and recovery](runtime-recovery.md) for exclusive
+ownership, failure boundaries, cold restart and outbox reconciliation. The
+[integrated measurements](day2-batch-c.md) use separate disposable stores.
+
 - `Config` validates mode, queue, retry and storage bounds. Hybrid falls back
   to rules on missing or incompatible models, changed feature settings,
   unsupported optical direction or scoring errors. Check effective mode and
@@ -108,11 +131,11 @@ trust a digest shipped alongside unknown model bytes.
   It can add review flags without changing rule severity or alert lifecycle.
 - Runtime inputs use synthetic virtual time or approximate per-room replay time.
   Replay of the seven-token CSV cannot reconstruct lost elapsed time. Do not use
-  that mode to measure radio latency. Use opaque source names. The future serial
-  path requires an injected opener and monotonic clock. Only mocks have been
-  used. Timeout heartbeats tick expected rooms. Flush immediately in serial
-  mode, and close the generator and device on failure. The CLI exposes no
-  physical port. There is no unattended recovery worker.
+  that mode to measure radio latency. Use opaque source names. The explicit
+  [live command](gateway.md) owns one selected serial reader. Only injected
+  mock devices have been tested. Timeout heartbeats tick expected and observed
+  rooms. Serial records are processed immediately. The reader closes on exit.
+  There is no unattended recovery worker.
 - A single consumer drains the bounded queue. Manual submit returns false
   at capacity. The bulk consumer flushes then retries the same input. Counts
   of backpressure indicate flushes, not measured packet loss. Monitor admission

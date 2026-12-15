@@ -1,4 +1,4 @@
-"""Synthetic-only command line demonstration."""
+"""Offline demonstrations and explicitly selected Gateway acquisition."""
 import argparse
 import sys
 from collections import Counter

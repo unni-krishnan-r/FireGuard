@@ -6,7 +6,11 @@
   "required": ["schema","notice","kind","idempotency_key","stream","room","synthetic","at_s","config","model","payload"],
   "properties": {
     "schema": {"const":"fireguard.proposal.v1"},
-    "notice": {"const":"SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY"},
+    "notice": {"enum":["SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+                       "MOCK SERIAL / SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+                       "SERIAL INPUT / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+                       "RECORDED REPLAY / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+                       "EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY"]},
     "kind": {"enum":["incident","severity","health","telemetry"]},
     "idempotency_key": {"$ref":"#/$defs/hash"},
     "stream": {"type":"string","pattern":"^[a-f0-9]{16}$"},

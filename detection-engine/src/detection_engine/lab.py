@@ -1,10 +1,12 @@
-"""Offline release commands. No physical serial or backend transport."""
+"""Offline experiments and explicit Gateway acquisition. No backend transport."""
 import argparse
 import logging
 import json
 from pathlib import Path
 import sqlite3
 
+from .advisory import REVIEW_POLICIES
+from . import gateway
 from .contract import Source
 from .corpus import Design, NOTICE, generate, save
 from .delivery import MockBackend
@@ -12,10 +14,13 @@ from .runtime import Config, Runtime, benchmark, replay_file, synthetic
 from .scenarios import Plan, SCENARIOS, export
 from .settings import Settings, Polarity
 
-COMMANDS = ("corpus", "train", "evaluate", "runtime", "replay", "health", "demo", "benchmark")
+COMMANDS = ("corpus", "train", "evaluate", "runtime", "replay", "health", "demo", "benchmark",
+            *gateway.COMMANDS)
 
 
 def arguments(argv):
+    if argv[0] in gateway.COMMANDS:
+        return gateway.arguments(argv)
     p = argparse.ArgumentParser(description=NOTICE)
     cmd = argv[0]
     p.add_argument("command", choices=COMMANDS)
@@ -25,6 +30,9 @@ def arguments(argv):
         p.add_argument("--data", type=Path, required=True)
     if cmd in ("runtime", "replay", "benchmark"):
         p.add_argument("--mode", choices=("rule", "hybrid"), default="rule")
+    if cmd in ("runtime", "replay", "benchmark", "demo"):
+        p.add_argument("--review-policy", choices=REVIEW_POLICIES, default="original",
+                       help="experimental extra hybrid review gate, never changes rule severity")
     if cmd in ("demo", "runtime", "replay", "evaluate", "benchmark"):
         p.add_argument("--model", type=Path, required=cmd in ("demo", "evaluate"))
         p.add_argument("--sha256", default="", required=cmd in ("demo", "evaluate"))
@@ -50,6 +58,8 @@ def arguments(argv):
 
 def run(a):
     cmd = a.command
+    if cmd in gateway.COMMANDS:
+        return gateway.run(a)
     if cmd == "corpus":
         return generate(a.out, Design(a.seed, tuple(a.repetitions)))
     if cmd == "train":
@@ -59,6 +69,7 @@ def run(a):
         from .evaluation import evaluate
         return evaluate(a.data, a.model, a.sha256, a.out)
     cfg = Config(mode=getattr(a, "mode", "hybrid" if cmd == "demo" else "rule"),
+                 review_policy=getattr(a, "review_policy", "original"),
                  model=getattr(a, "model", None), trusted_sha256=getattr(a, "sha256", ""),
                  settings=Settings(polarity=Polarity(getattr(a, "optical", "falling"))),
                  database=a.out/"state.sqlite" if cmd == "demo" else getattr(a, "db", None),
@@ -68,7 +79,8 @@ def run(a):
             raise ValueError("database not found")
         with Runtime(cfg) as engine:
             report = engine.health()
-            for field in ("requested", "effective", "counters", "inference_failures", "queue_depth"):
+            for field in ("requested", "effective", "review_policy", "counters", "status",
+                          "source_state", "delivery", "inference_failures", "queue_depth"):
                 del report[field]
             report["last_committed_health"] = engine.store.persisted_health()
             return dict(report, view="cold recovery preview, no scores or baseline restored")
@@ -109,7 +121,13 @@ def main(argv):
     try:
         print(json.dumps(run(arguments(argv)), indent=2, allow_nan=False))
     except KeyboardInterrupt:
+        if argv[0] in gateway.COMMANDS:
+            raise SystemExit("Stopped. Unsealed recordings are incomplete. Check the local checkpoint.")
         raise SystemExit("Stopped. Reopen the same checkpoint to resume.")
     except (ValueError, OSError, sqlite3.Error, OverflowError, KeyError, TypeError) as exc:
+        if argv[0] in gateway.COMMANDS:
+            raise SystemExit(f"Session stopped ({type(exc).__name__}). Check configuration, disk space, "
+                             "new output paths, checkpoint and session integrity. "
+                             "A missing manifest means incomplete recording.") from exc
         raise SystemExit(f"Offline command stopped ({type(exc).__name__}). "
                          "Check inputs, capacity, output paths and checkpoint compatibility.") from exc

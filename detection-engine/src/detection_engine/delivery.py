@@ -1,9 +1,12 @@
 """Single-writer SQLite checkpoints and a provisional, transport-free outbox."""
+from collections import Counter
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
 import math
+import logging
 from pathlib import Path
+import re
 import sqlite3
 import time
 from typing import Protocol
@@ -16,6 +19,14 @@ from .monitor import Monitor
 
 VERSION = "fireguard.proposal.v1"
 STORE = 1
+EXPERIMENT = "EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY"
+MOCK_NOTICE = "MOCK SERIAL / SYNTHETIC / " + EXPERIMENT
+LIVE_NOTICE = "SERIAL INPUT / " + EXPERIMENT
+REPLAY_NOTICE = "RECORDED REPLAY / " + EXPERIMENT
+LOG = logging.getLogger("fireguard")
+BUSY_MS = 500
+ROOM_FIELDS = {"key", "clock", "last", "start", "incident", "severity", "health",
+               "head", "seen", "missing"}
 
 
 def encode(data) -> str:
@@ -52,10 +63,18 @@ class MockBackend:
         return Ack(key, True)
 
 
+def source_notice(source):
+    if source.name.startswith("session-replay:"):
+        return REPLAY_NOTICE
+    if source.synthetic:
+        return MOCK_NOTICE if source.name.startswith("mock-serial:") else NOTICE
+    return LIVE_NOTICE if source.name.startswith("gateway:") else EXPERIMENT
+
+
 def envelopes(state, snap, reading, advice, model_id, sample):
     """Only structured measurements and decisions. No raw lines, credentials or port paths."""
     key = [state.source.name, state.source.synthetic, state.room]
-    common = dict(schema=VERSION, notice=NOTICE, room=state.room,
+    common = dict(schema=VERSION, notice=source_notice(state.source), room=state.room,
                   stream=fingerprint(encode(key[:2]))[:16], synthetic=state.source.synthetic,
                   at_s=state.clock, config=state.cfg.version, model=model_id)
     t = snap.transition
@@ -81,20 +100,75 @@ def envelopes(state, snap, reading, advice, model_id, sample):
 
 
 def _checked(payload, checksum):
-    if fingerprint(payload) != checksum:
+    if not isinstance(payload, str) or fingerprint(payload) != checksum:
         raise ValueError("state checksum mismatch")
-    return json.loads(payload)
+    data = json.loads(payload)
+    if not isinstance(data, dict) or encode(data) != payload:
+        raise ValueError("invalid canonical state")
+    return data
+
+
+def _time(value):
+    return type(value) in (int, float) and 0 <= value < float("inf")
+
+
+def _identifier(value):
+    return isinstance(value, str) and re.fullmatch("[0-9a-f]{24}", value)
+
+
+def _pending(row, sources, config):
+    key, body, checksum, attempts, due, dead = row
+    if (type(attempts) is not int or not 0 <= attempts <= 11 or not _time(due)
+            or type(dead) is not int or dead not in (0, 1)
+            or (not attempts and (dead or due)) or (attempts == 11 and not dead)):
+        raise ValueError("invalid outbox retry state")
+    msg = _checked(body, checksum)
+    kind, payload = msg["kind"], msg["payload"]
+    identity = sources[msg["stream"], msg["room"]]
+    # Older v1 outboxes used the original notice for every stream.
+    if (msg["schema"] != VERSION or msg["notice"] not in (NOTICE, source_notice(Source(*identity[:2])))
+            or msg["config"] != config
+            or msg["synthetic"] is not identity[1] or not _time(msg["at_s"])
+            or not isinstance(payload, dict) or not isinstance(payload["advisory"], dict)):
+        raise ValueError("invalid outbox envelope")
+    if kind == "telemetry":
+        seq = payload["sequence"]
+        if type(seq) is not int or not 0 <= seq < MOD or not isinstance(payload["fields"], dict):
+            raise ValueError("invalid telemetry")
+        event_id = [msg["at_s"], seq]
+    else:
+        event_id = payload["transition_id"]
+        incident = payload["incident_id"]
+        if (kind not in ("incident", "health", "severity") or not _identifier(event_id)
+                or payload["room"] != msg["room"] or payload["at_s"] != msg["at_s"]
+                or payload["config_version"] != config
+                or payload["action"] not in ("open", "close", "escalate", "state", "health")
+                or ((kind == "incident" or incident is not None) and not _identifier(incident))):
+            raise ValueError("invalid transition")
+        for field in ("previous", "severity"):
+            Severity(payload[field])
+        for field in ("previous_health", "health"):
+            Health(payload[field])
+    if (msg["idempotency_key"] != key or
+            fingerprint(encode([VERSION, identity, kind, event_id])) != key):
+        raise ValueError("outbox identity mismatch")
 
 
 class Store:
     """One local writer. Never silently erase unknown or damaged databases."""
     def __init__(self, path: Path, monitor: Monitor, limit: int = 10000):
         self.limit = limit
+        self.stats = Counter()
+        self.failed = False
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists()
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, timeout=BUSY_MS / 1000)
         try:
             self.db.execute("PRAGMA trusted_schema=OFF")
+            # A second cold monitor must never replace a newer incident. Hold
+            # ownership across transactions, including while waiting for input.
+            if self.db.execute("PRAGMA locking_mode=EXCLUSIVE").fetchone() != ("exclusive",):
+                raise sqlite3.OperationalError("cannot reserve checkpoint")
             signature = fingerprint(encode(asdict(monitor.cfg)))
             if new:
                 with self.db:
@@ -111,32 +185,48 @@ class Store:
                     or self.db.execute("PRAGMA quick_check").fetchone() != ("ok",)
                     or self.db.execute("SELECT signature FROM config").fetchall() != [(signature,)]):
                 raise ValueError("incompatible checkpoint")
-            self.db.execute("PRAGMA journal_mode=WAL")
+            if self.db.execute("PRAGMA journal_mode=WAL").fetchone() != ("wal",):
+                raise sqlite3.OperationalError("WAL unavailable")
             self.db.execute("PRAGMA synchronous=FULL")
+            self.db.execute("BEGIN IMMEDIATE")
+            sources = {}
             for row_id, data, checksum in self.db.execute("SELECT id,body,checksum FROM rooms"):
                 item = _checked(data, checksum)
                 if row_id != fingerprint(encode(item["key"])):
                     raise ValueError("checkpoint identity mismatch")
                 self._restore(monitor, item)
-            for row_id, data, checksum in self.db.execute("SELECT id,body,checksum FROM pending"):
-                if _checked(data, checksum)["idempotency_key"] != row_id:
-                    raise ValueError("outbox identity mismatch")
-        except Exception:
+                name, synthetic, room = item["key"]
+                sources[fingerprint(encode([name, synthetic]))[:16], room] = item["key"]
+            for row in self.db.execute("SELECT id,body,checksum,attempts,due,dead FROM pending"):
+                _pending(row, sources, monitor.cfg.version)
+            self.db.execute("CREATE INDEX IF NOT EXISTS pending_status ON pending(dead)")
+            self.db.commit()
+        except (KeyError, TypeError, RecursionError, IndexError) as exc:
+            self.db.close()
+            raise ValueError("malformed checkpoint") from exc
+        except BaseException:
             self.db.close()
             raise
 
     @staticmethod
     def _restore(monitor, item):
+        if set(item) != ROOM_FIELDS or not isinstance(item["key"], list):
+            raise ValueError("unexpected checkpoint fields")
         name, synthetic, room = item["key"]
-        if not ROOM.fullmatch(room) or len(room) > 15 or type(synthetic) is not bool:
+        if (not isinstance(name, str) or not 1 <= len(name) <= 256 or
+                not ROOM.fullmatch(room) or len(room) > 15 or type(synthetic) is not bool):
             raise ValueError("invalid persisted identity")
+        if not all(_time(item[k]) for k in ("start", "clock")) or (
+                item["last"] is not None and not _time(item["last"])):
+            raise ValueError("invalid checkpoint time")
         source = Source(name, synthetic)
         state = monitor._room(source, room, item["clock"])
         state.incident = item["incident"]
         state.severity = Severity(item["severity"])
         state.health = Health(item["health"])
         active = state.severity in (Severity.CRITICAL, Severity.WARNING, Severity.WATCH)
-        if active != bool(state.incident):
+        if ((active and (not _identifier(state.incident) or item["last"] is None))
+                or (not active and state.incident is not None)):
             raise ValueError("incident state mismatch")
         state.last, state.start = item["last"], item["start"]
         if not 0 <= state.start <= state.clock or (
@@ -147,10 +237,17 @@ class Store:
             state.severity = Severity.UNKNOWN
         if state.health not in (Health.STALE, Health.OFFLINE):
             state.health = Health.STARTUP
-        if item["head"] is not None:
+        if not all(isinstance(item[k], list) for k in ("seen", "missing")):
+            raise ValueError("invalid history")
+        if item["head"] is None:
+            if item["seen"] or item["missing"]:
+                raise ValueError("history without head")
+        else:
             head = item["head"]
             seen, missing = set(item["seen"]), set(item["missing"])
-            if (head not in seen or seen & missing or any(
+            if (type(head) is not int or state.last is None or
+                len(seen) != len(item["seen"]) or len(missing) != len(item["missing"]) or
+                head not in seen or seen & missing or any(
                 type(n) is not int or not 0 <= n < MOD or (head-n) % MOD > monitor.tracker.window
                 for n in seen | missing)):
                 raise ValueError("invalid sequence history")
@@ -169,8 +266,14 @@ class Store:
                             (fingerprint(encode(identity)), data, fingerprint(data)))
             for msg in messages:
                 body = encode(msg)
-                self.db.execute("INSERT OR IGNORE INTO pending(id,body,checksum) VALUES(?,?,?)",
-                                (msg["idempotency_key"], body, fingerprint(body)))
+                key = msg["idempotency_key"]
+                inserted = self.db.execute(
+                    "INSERT INTO pending(id,body,checksum) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",
+                    (key, body, fingerprint(body)))
+                if not inserted.rowcount and self.db.execute(
+                        "SELECT body,checksum FROM pending WHERE id=?", (key,)
+                ).fetchone() != (body, fingerprint(body)):
+                    raise ValueError("conflicting outbox event")
             if messages and self.db.execute("SELECT count(*) FROM pending").fetchone()[0] > self.limit:
                 raise OverflowError("outbox full: drain and replay from last committed sample")
 
@@ -178,8 +281,18 @@ class Store:
                 retries: int = 3, delay: float = 1.0) -> int:
         """At-least-once, oldest first. Retry on subsequent calls, never sleep here."""
         now = time.time() if now is None else now
-        if not (0 <= retries <= 10 and 1 <= budget <= 10000 and 0 < delay <= 60 and math.isfinite(now)):
+        if not (type(retries) is int and 0 <= retries <= 10 and type(budget) is int
+                and 1 <= budget <= 10000 and _time(delay) and 0 < delay <= 60
+                and _time(now) and math.isfinite(now)):
             raise ValueError("invalid delivery policy")
+        try:
+            return self._drain(backend, now, budget, retries, delay)
+        except (sqlite3.Error, ValueError):
+            self.failed = True
+            LOG.error(encode({"event": "outbox_storage_failure"}))
+            raise
+
+    def _drain(self, backend, now, budget, retries, delay):
         total = 0
         for _ in range(budget):
             row = self.db.execute("SELECT id,body,checksum,attempts,due FROM pending "
@@ -188,22 +301,39 @@ class Store:
                 break
             key, body, checksum, attempts, _ = row
             msg = _checked(body, checksum)
+            if msg["idempotency_key"] != key:
+                raise ValueError("outbox identity mismatch")
+            self.stats["attempts"] += 1
+            if attempts:
+                self.stats["retries"] += 1
             try:
                 ack = backend.send(msg)
-            except OSError:
+            except Exception:
+                # A failing adapter may already have accepted the envelope.
+                self.stats["adapter_errors"] += 1
                 ack = Ack(key, False)
-            if not isinstance(ack, Ack) or ack.key != key:
+            if (not isinstance(ack, Ack) or type(ack.key) is not str or ack.key != key
+                    or type(ack.accepted) is not bool or type(ack.retryable) is not bool):
+                self.stats["invalid_acks"] += 1
                 ack = Ack(key, False)
             with self.db:
                 if ack.accepted is True:
                     self.db.execute("DELETE FROM pending WHERE id=?", (key,))
-                    total += 1
                 else:
                     dead = not ack.retryable or attempts >= retries
                     self.db.execute("UPDATE pending SET attempts=?, due=?, dead=? WHERE id=?",
                                     (attempts+1, now+delay*2**min(attempts, 10), dead, key))
-                    if not dead:
-                        break
+            if ack.accepted:
+                self.stats["acknowledged"] += 1
+                total += 1
+            else:
+                self.stats["failures"] += 1
+                self.stats["terminal" if dead else "deferred"] += 1
+                if dead or self.stats["failures"] == 1:
+                    LOG.warning(encode({"event": "delivery_dead" if dead else "delivery_deferred",
+                                        "attempt": attempts+1}))
+                if not dead:
+                    break
         return total
 
     def counts(self):

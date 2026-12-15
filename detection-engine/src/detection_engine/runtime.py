@@ -9,8 +9,8 @@ from typing import Iterable, Iterator
 
 import psutil
 
-from .advisory import Advisor, load
-from .contract import Event, Kind, Source, Values, parse_line, validate
+from .advisory import Advisor, REVIEW_POLICIES, load
+from .contract import ROOM, Event, Kind, Source, Values, parse_line, validate
 from .corpus import NOTICE
 from .delivery import Store, encode, envelopes
 from .monitor import Monitor
@@ -36,8 +36,11 @@ class Config:
     baud: int = 115200
     timeout: float = 1
     retries: int = 3
+    review_policy: str = "original"
 
     def __post_init__(self):
+        if self.review_policy not in REVIEW_POLICIES:
+            raise ValueError("invalid review policy")
         if self.mode not in ("rule", "hybrid") or not isinstance(self.settings, Settings):
             raise ValueError("invalid runtime mode or settings")
         for n, low, high in ((self.queue_size, 1, 4096), (self.outbox_limit, 4, 1000000),
@@ -49,6 +52,14 @@ class Config:
             raise ValueError("invalid timeout")
         if any(p is not None and not isinstance(p, Path) for p in (self.model, self.database)):
             raise ValueError("expected local paths")
+        if (self.settings.capacity > 4096 or self.settings.window_count > 4096
+                or self.settings.baseline_count > 4096):
+            raise ValueError("runtime history or room limit excessive")
+        if self.database is not None:
+            if (not self.database.name or self.database.name == ":memory:"
+                    or self.database.is_dir() or
+                    (self.model and self.database.resolve() == self.model.resolve())):
+                raise ValueError("invalid checkpoint path")
 
 
 @dataclass(frozen=True)
@@ -57,6 +68,7 @@ class Input:
     at: float
     event: Event | None = None
     silent_room: str | None = None
+    raw: str | None = None
 
 
 def synthetic(plan: Plan) -> Iterator[Input]:
@@ -87,25 +99,43 @@ def replay_file(path: Path, interval: float = 2, *, source: Source) -> Iterator[
 
 
 def serial_inputs(cfg: Config, port: str, source: Source, rooms: tuple[str, ...],
-                  *, opener, clock=monotonic, origin: float = 0) -> Iterator[Input]:
-    """Dependency-injected future adapter. No physical opener exposed in the CLI."""
+                  *, opener, clock=monotonic, origin: float = 0, delay=.5,
+                  status=None) -> Iterator[Input]:
+    """One reader. Keep framing boundaries separate from serial timeouts."""
     from datetime import UTC, datetime
+    if (len(rooms) > cfg.settings.capacity or len(set(rooms)) != len(rooms)
+            or any(not ROOM.fullmatch(r) or len(r) > 15 for r in rooms)):
+        raise ValueError("invalid expected rooms")
     start = clock()
     framer = Framer()
+    watched = dict.fromkeys(rooms)
+    link = "closed"
+
+    def update(reason):
+        nonlocal link
+        link = reason
+        if status:
+            status(reason)
+
     with closing(serial_chunks(port, cfg.baud, cfg.timeout, cfg.retries,
-                               opener=opener, heartbeat=True)) as chunks:
+                               opener=opener, heartbeat=True, delay=delay, status=update)) as chunks:
         for chunk in chunks:
             at = origin + clock() - start
             if chunk is None:
                 for err in framer.finish():
                     yield Input(source, at, err)
-                yield Input(source, at, Event(Kind.DISCONNECT))
+                yield Input(source, at, Event(Kind.DISCONNECT, link))
             else:
                 for raw in framer.feed(chunk):
                     item = parse_line(raw) if isinstance(raw, str) else raw
                     event = validate(item, source, datetime.now(UTC)) if isinstance(item, Values) else item
-                    yield Input(source, origin + clock() - start, event)
-            for room in rooms:
+                    if event.reading and len(watched) < cfg.settings.capacity:
+                        watched[event.reading.room] = None
+                    # Only a validated DATA grammar and compatible room can be
+                    # retained. Never copy arbitrary device console text.
+                    yield Input(source, origin + clock() - start, event,
+                                raw=raw if event.reading else None)
+            for room in watched:
                 yield Input(source, origin + clock() - start, silent_room=room)
 
 
@@ -118,7 +148,8 @@ class Runtime:
         self.queue = deque()
         self.counts = Counter()
         self.closed = self.failed = False
-        self.store = Store(cfg.database, self.monitor, cfg.outbox_limit) if cfg.database else None
+        self.failure = None
+        self.connection = "idle"
         model = None
         if cfg.mode == "hybrid":
             try:
@@ -130,72 +161,116 @@ class Runtime:
             except (ValueError, OSError, TypeError):
                 self.counts["load_fallback"] += 1
                 LOG.warning(encode({"event": "model_fallback", "reason": "untrusted_or_unavailable"}))
-        self.advisor = Advisor(model)
+        self.advisor = Advisor(model, cfg.review_policy)
+        # Acquire the database last so earlier initialization failures own no handles.
+        try:
+            self.store = Store(cfg.database, self.monitor, cfg.outbox_limit) if cfg.database else None
+        except Exception:
+            LOG.error(encode({"event": "checkpoint_startup_failed"}))
+            raise
 
     def __enter__(self):
         self._ready()
         LOG.info(encode({"event": "startup", "requested": self.cfg.mode,
+                         "restored_rooms": len(self.monitor.rooms),
+                         "restored_active": sum(bool(s.incident) for s in self.monitor.rooms.values()),
+                         "review_policy": self.cfg.review_policy,
                          "effective": "hybrid" if self.advisor.model else "rule"}))
         return self
 
     def __exit__(self, exc_type, *_):
         try:
-            if not self.failed and exc_type in (None, KeyboardInterrupt):
+            if (not self.failed and not (self.store and self.store.failed)
+                    and exc_type in (None, KeyboardInterrupt)):
                 self.flush()
         finally:
             self.closed = True
             if self.store:
                 self.store.close()
-            LOG.info(encode({"event": "shutdown", "counters": self.counts}))
+            LOG.info(encode({"event": "shutdown", "counters": self.counts,
+                             "undrained": len(self.queue), "reason": self.failure}))
 
     def _ready(self):
-        if self.closed or self.failed:
+        if self.closed or self.failed or (self.store and self.store.failed):
             raise RuntimeError("runtime closed or failed")
 
     def submit(self, item: Input) -> bool:
         self._ready()
         if len(self.queue) >= self.cfg.queue_size:
             self.counts["backpressure"] += 1
+            if self.counts["backpressure"] == 1:
+                LOG.info(encode({"event": "queue_full", "capacity": self.cfg.queue_size}))
             return False
         self.queue.append(item)
         self.counts["queue_peak"] = max(self.counts["queue_peak"], len(self.queue))
         return True
 
     def consume(self, inputs: Iterable[Input], *, immediate: bool = False):
-        with closing(iterate(inputs)) as iterator:
-            for item in iterator:
-                if not self.submit(item):
-                    self.flush()
-                    self.submit(item)
-                if immediate:
-                    self.flush()
-            self.flush()
+        self._ready()
+        try:
+            with closing(iterate(inputs)) as iterator:
+                for item in iterator:
+                    if not self.submit(item):
+                        self.flush()
+                        self.submit(item)
+                    if immediate:
+                        self.flush()
+                self.flush()
+        except BaseException:
+            if not self.failed and not (self.store and self.store.failed):
+                # The producer stopped between items. Preserve the accepted prefix.
+                self.flush()
+                self._fail("source_stopped")
+            raise
 
     def consume_serial(self, port: str, source: Source, rooms: tuple[str, ...], *, opener,
                        clock=monotonic, origin=0.0):
         """Flush each serial record or heartbeat before waiting for more bytes."""
         self.consume(serial_inputs(self.cfg, port, source, rooms, opener=opener,
                                    clock=clock, origin=origin), immediate=True)
+        self.connection = "exhausted"
+        LOG.warning(encode({"event": "source_retries_exhausted"}))
+
+    def _fail(self, reason):
+        self.failed = True
+        self.failure = reason
+        LOG.error(encode({"event": "runtime_stopped", "reason": reason}))
 
     def flush(self):
+        self._ready()
         while self.queue:
-            self.process(self.queue.popleft())
+            self.process(self.queue[0])
+            self.queue.popleft()
 
     def process(self, item: Input):
         self._ready()
         try:
             return self._process(item)
-        except Exception:
-            self.failed = True
-            LOG.error(encode({"event": "runtime_stopped", "reason": "processing_or_capacity_error"}))
+        except BaseException as exc:
+            # Never drain later rows against state mutated by an uncommitted sample.
+            if not self.failed:
+                self._fail("room_capacity" if isinstance(exc, OverflowError) else "processing_error")
             raise
 
     def _process(self, item: Input):
         event = item.event
         reading = event.reading if event else None
+        if type(item.at) not in (int, float) or not 0 <= item.at < float("inf"):
+            raise ValueError("invalid elapsed time")
+        if (not isinstance(item.source.name, str) or not 1 <= len(item.source.name) <= 256
+                or type(item.source.synthetic) is not bool):
+            raise ValueError("invalid source identity")
         self.counts["inputs"] += 1
         if event:
             self.counts[event.kind.value] += 1
+            if event.kind == Kind.DISCONNECT:
+                self.connection = "disconnected"
+                LOG.warning(encode({"event": "source_disconnected"}))
+            elif reading and self.connection != "receiving":
+                self.connection = "receiving"
+                LOG.info(encode({"event": "source_receiving"}))
+            if event.kind in (Kind.INVALID, Kind.MALFORMED) and self.counts[event.kind.value] == 1:
+                LOG.warning(encode({"event": "telemetry_quality", "kind": event.kind.value}))
             if not reading:
                 return None
             if reading.source != item.source:
@@ -203,6 +278,8 @@ class Runtime:
             key = item.source, reading.room
             snap = self.monitor.observe(event, item.at)
         elif item.silent_room:
+            if not ROOM.fullmatch(item.silent_room) or len(item.silent_room) > 15:
+                raise ValueError("invalid heartbeat room")
             key = item.source, item.silent_room
             snap = self.monitor.tick(*key, item.at)
         else:
@@ -224,18 +301,34 @@ class Runtime:
         if snap.transition:
             self.counts["transitions"] += 1
             self.counts[snap.transition.action] += 1
+            if snap.health != snap.transition.previous_health:
+                self.counts["health_" + snap.health.value] += 1
         if self.store:
             state = self.monitor.rooms[key]
             sample = bool(reading and self.cfg.telemetry_every and
                           reading.seq % self.cfg.telemetry_every == 0)
             messages = list(envelopes(state, snap, reading, advice,
                                       getattr(self.advisor.model, "pin", None), sample))
-            self.store.commit(self.monitor, key, messages)
+            try:
+                self.store.commit(self.monitor, key, messages)
+            except BaseException as exc:
+                self._fail("outbox_capacity" if isinstance(exc, OverflowError) else "persistence_error")
+                raise
+            self.counts["commits"] += 1
+            self.counts["envelopes"] += len(messages)
         return snap, advice
 
     def health(self):
+        if self.failed or (self.store and self.store.failed):
+            return dict(notice=NOTICE, status="failed", reason=self.failure or "outbox_storage",
+                        counters=dict(self.counts), queue_depth=len(self.queue))
+        if self.closed:
+            return dict(notice=NOTICE, status="closed", counters=dict(self.counts))
         values = self.monitor.rooms.values()
         return dict(notice=NOTICE, requested=self.cfg.mode,
+                    status="running", source_state=self.connection,
+                    delivery=dict(self.store.stats) if self.store else {},
+                    review_policy=self.cfg.review_policy,
                     effective="hybrid" if self.advisor.model else "rule",
                     inference_failures=self.advisor.failures, counters=dict(self.counts),
                     rooms=len(values), active=sum(bool(s.incident) for s in values),

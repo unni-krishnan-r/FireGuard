@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fireguard-detection-engine"
-version = "0.1.0"
+version = "0.2.0rc1"
 requires-python = ">=3.13"
 dependencies = ["pyserial==3.5", "psutil==7.2.2"]
 

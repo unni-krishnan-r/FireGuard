@@ -1,0 +1,2530 @@
+{
+  "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+  "benchmarks": {
+    "smoke-rule": {
+      "checkpoints": 3,
+      "close_s": 0.0012983000005988288,
+      "commit_s": 0.10455729999102914,
+      "config": {
+        "blocks": 1,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": null,
+        "names": [
+          "normal",
+          "fire_outage",
+          "saturation"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 0.109375,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 69632
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 3675072,
+        "main": 24576
+      },
+      "db_growth": 45056,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 342,
+      "delivery_s": 0.009423900000001595,
+      "elapsed_s": 0.16236529999969207,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.16214440000021568,
+          "pending": 0,
+          "rss": 40988672,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 3675072,
+            "main": 24576
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 2,
+        "escalate": 1,
+        "open": 2
+      },
+      "incident_ids": 2,
+      "init_s": 0.006541899999319867,
+      "kinds": {
+        "health": 9,
+        "incident": 5,
+        "severity": 9,
+        "telemetry": 6
+      },
+      "mode": "rule",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 40992768,
+      "pending_peak": 29,
+      "policy": "original",
+      "process_ms": {
+        "100": 0.9552999999868916,
+        "50": 0.404299999900104,
+        "95": 0.6063000000722241,
+        "99": 0.6980999996812898
+      },
+      "processed": 342,
+      "processed_per_s": 2106.361396189017,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 40992768,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 342,
+          "backpressure": 5,
+          "close": 2,
+          "commits": 344,
+          "envelopes": 29,
+          "escalate": 1,
+          "health": 5,
+          "health_DEGRADED": 1,
+          "health_HEALTHY": 5,
+          "health_OFFLINE": 1,
+          "health_RECOVERING": 1,
+          "health_STALE": 1,
+          "inputs": 360,
+          "open": 2,
+          "processed": 342,
+          "queue_peak": 64,
+          "review_snapshots": 70,
+          "state": 4,
+          "transitions": 14
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 29,
+          "attempts": 29
+        },
+        "effective": "rule",
+        "health": {
+          "HEALTHY": 3
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "rule",
+        "review_policy": "original",
+        "rooms": 3,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 360,
+      "simulated_s": 240,
+      "stage": "smoke",
+      "total_s": 0.17020549999961077,
+      "transitions": 14,
+      "unique_acks": 29,
+      "sha256": "dc31b6765ecb51309bb5de2a51a08b43d715256784162faff7ff91f0b07cdf5e"
+    },
+    "smoke-hybrid": {
+      "checkpoints": 3,
+      "close_s": 0.0014179999998304993,
+      "commit_s": 0.11814179999601038,
+      "config": {
+        "blocks": 1,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+        "names": [
+          "normal",
+          "fire_outage",
+          "saturation"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 0.125,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 73728
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 3732752,
+        "main": 24576
+      },
+      "db_growth": 49152,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 342,
+      "delivery_s": 0.01110309999967285,
+      "elapsed_s": 0.18905269999959273,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.18874460000006366,
+          "pending": 0,
+          "rss": 41451520,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 3732752,
+            "main": 24576
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 2,
+        "escalate": 1,
+        "open": 2
+      },
+      "incident_ids": 2,
+      "init_s": 0.01175280000006751,
+      "kinds": {
+        "health": 9,
+        "incident": 5,
+        "severity": 9,
+        "telemetry": 6
+      },
+      "mode": "hybrid",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 47304704,
+      "pending_peak": 29,
+      "policy": "original",
+      "process_ms": {
+        "100": 1.2002000003121793,
+        "50": 0.46999999995023245,
+        "95": 0.6978000001254259,
+        "99": 1.0491000002730289
+      },
+      "processed": 342,
+      "processed_per_s": 1809.0193898354096,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 41451520,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 342,
+          "backpressure": 5,
+          "close": 2,
+          "commits": 344,
+          "envelopes": 29,
+          "escalate": 1,
+          "health": 5,
+          "health_DEGRADED": 1,
+          "health_HEALTHY": 5,
+          "health_OFFLINE": 1,
+          "health_RECOVERING": 1,
+          "health_STALE": 1,
+          "inferences": 300,
+          "inputs": 360,
+          "open": 2,
+          "processed": 342,
+          "queue_peak": 64,
+          "review_snapshots": 72,
+          "state": 4,
+          "transitions": 14
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 29,
+          "attempts": 29
+        },
+        "effective": "hybrid",
+        "health": {
+          "HEALTHY": 3
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "hybrid",
+        "review_policy": "original",
+        "rooms": 3,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 360,
+      "simulated_s": 240,
+      "stage": "smoke",
+      "total_s": 0.20222349999949074,
+      "transitions": 14,
+      "unique_acks": 29,
+      "sha256": "b51ad127412ab5fe386fa510584c7fe458ae69e951e073bdb3688fcafd37d4b4"
+    },
+    "representative-rule": {
+      "checkpoints": 15,
+      "close_s": 0.0015494999997827108,
+      "commit_s": 0.5500967999760178,
+      "config": {
+        "blocks": 1,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": null,
+        "names": [
+          "normal",
+          "drift",
+          "cooking",
+          "steam",
+          "gas",
+          "optical",
+          "temperature",
+          "fire",
+          "warmup",
+          "unavailable",
+          "stuck",
+          "noise",
+          "saturation",
+          "loss",
+          "fire_outage"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 0.546875,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 200704
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 4140632,
+        "main": 200704
+      },
+      "db_growth": 176128,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 1740,
+      "delivery_s": 0.041550000000825094,
+      "elapsed_s": 0.823944599999777,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.823622300000352,
+          "pending": 0,
+          "rss": 41795584,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 200704
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 8,
+        "escalate": 2,
+        "open": 8
+      },
+      "incident_ids": 8,
+      "init_s": 0.007378400000561669,
+      "kinds": {
+        "health": 29,
+        "incident": 18,
+        "severity": 51,
+        "telemetry": 29
+      },
+      "mode": "rule",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 41799680,
+      "pending_peak": 127,
+      "policy": "original",
+      "process_ms": {
+        "100": 1.7913000001499313,
+        "50": 0.4026000005978858,
+        "95": 0.5946000001131324,
+        "99": 0.903199999811477
+      },
+      "processed": 1740,
+      "processed_per_s": 2111.792467600942,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 41799680,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 1740,
+          "backpressure": 28,
+          "close": 8,
+          "commits": 1744,
+          "envelopes": 127,
+          "escalate": 2,
+          "health": 8,
+          "health_DEGRADED": 4,
+          "health_HEALTHY": 19,
+          "health_OFFLINE": 2,
+          "health_RECOVERING": 2,
+          "health_STALE": 2,
+          "inputs": 1800,
+          "open": 8,
+          "processed": 1740,
+          "queue_peak": 64,
+          "review_snapshots": 110,
+          "state": 33,
+          "transitions": 59
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 127,
+          "attempts": 127
+        },
+        "effective": "rule",
+        "health": {
+          "DEGRADED": 1,
+          "HEALTHY": 14
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "rule",
+        "review_policy": "original",
+        "rooms": 15,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 1800,
+      "simulated_s": 240,
+      "stage": "representative",
+      "total_s": 0.8328725000001214,
+      "transitions": 59,
+      "unique_acks": 127,
+      "sha256": "cca15e848c1d451c521ca5a2757da9aa7acb250d889999a044851eff1c7389c8"
+    },
+    "representative-hybrid": {
+      "checkpoints": 15,
+      "close_s": 0.0012913999999000225,
+      "commit_s": 0.5515552999904685,
+      "config": {
+        "blocks": 1,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+        "names": [
+          "normal",
+          "drift",
+          "cooking",
+          "steam",
+          "gas",
+          "optical",
+          "temperature",
+          "fire",
+          "warmup",
+          "unavailable",
+          "stuck",
+          "noise",
+          "saturation",
+          "loss",
+          "fire_outage"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 0.609375,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 208896
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 4136512,
+        "main": 208896
+      },
+      "db_growth": 184320,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 1740,
+      "delivery_s": 0.04086020000067947,
+      "elapsed_s": 0.8804411999999502,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.8802385999997568,
+          "pending": 0,
+          "rss": 41070592,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4136512,
+            "main": 208896
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 8,
+        "escalate": 2,
+        "open": 8
+      },
+      "incident_ids": 8,
+      "init_s": 0.01153119999980845,
+      "kinds": {
+        "health": 29,
+        "incident": 18,
+        "severity": 51,
+        "telemetry": 29
+      },
+      "mode": "hybrid",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 47153152,
+      "pending_peak": 127,
+      "policy": "original",
+      "process_ms": {
+        "100": 1.797400000214111,
+        "50": 0.4394999996293336,
+        "95": 0.6176999995659571,
+        "99": 0.8470000002489542
+      },
+      "processed": 1740,
+      "processed_per_s": 1976.2818913972885,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 41226240,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 1740,
+          "backpressure": 28,
+          "close": 8,
+          "commits": 1744,
+          "envelopes": 127,
+          "escalate": 2,
+          "health": 8,
+          "health_DEGRADED": 4,
+          "health_HEALTHY": 19,
+          "health_OFFLINE": 2,
+          "health_RECOVERING": 2,
+          "health_STALE": 2,
+          "inferences": 1656,
+          "inputs": 1800,
+          "open": 8,
+          "processed": 1740,
+          "queue_peak": 64,
+          "review_snapshots": 114,
+          "state": 33,
+          "transitions": 59
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 127,
+          "attempts": 127
+        },
+        "effective": "hybrid",
+        "health": {
+          "DEGRADED": 1,
+          "HEALTHY": 14
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "hybrid",
+        "review_policy": "original",
+        "rooms": 15,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 1800,
+      "simulated_s": 240,
+      "stage": "representative",
+      "total_s": 0.8932637999996587,
+      "transitions": 59,
+      "unique_acks": 127,
+      "sha256": "f887799ddf27ef6c3e4f4efd7387848b722e4cf6a3657f1484b6ee750e10bdfd"
+    },
+    "volume-rule": {
+      "checkpoints": 15,
+      "close_s": 0.001807599999665399,
+      "commit_s": 6.6745844000051875,
+      "config": {
+        "blocks": 12,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": null,
+        "names": [
+          "normal",
+          "drift",
+          "cooking",
+          "steam",
+          "gas",
+          "optical",
+          "temperature",
+          "fire",
+          "warmup",
+          "unavailable",
+          "stuck",
+          "noise",
+          "saturation",
+          "loss",
+          "fire_outage"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 6.546875,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 200704
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 4157112,
+        "main": 200704
+      },
+      "db_growth": 176128,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 20880,
+      "delivery_s": 0.40182800000093266,
+      "elapsed_s": 10.165019699999903,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.8202041000004101,
+          "pending": 0,
+          "rss": 41779200,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 2,
+          "dead": 0,
+          "elapsed_s": 1.6675621000003957,
+          "pending": 0,
+          "rss": 41357312,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 3,
+          "dead": 0,
+          "elapsed_s": 2.507792100000188,
+          "pending": 0,
+          "rss": 41742336,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 4,
+          "dead": 0,
+          "elapsed_s": 3.332567200000085,
+          "pending": 0,
+          "rss": 42225664,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 5,
+          "dead": 0,
+          "elapsed_s": 4.165372999999818,
+          "pending": 0,
+          "rss": 43003904,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 6,
+          "dead": 0,
+          "elapsed_s": 4.976610200000323,
+          "pending": 0,
+          "rss": 43483136,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 7,
+          "dead": 0,
+          "elapsed_s": 5.82531470000049,
+          "pending": 0,
+          "rss": 44253184,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 8,
+          "dead": 0,
+          "elapsed_s": 6.672178800000438,
+          "pending": 0,
+          "rss": 44924928,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 9,
+          "dead": 0,
+          "elapsed_s": 7.530027599999812,
+          "pending": 0,
+          "rss": 45543424,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4157112,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 10,
+          "dead": 0,
+          "elapsed_s": 8.42382009999983,
+          "pending": 0,
+          "rss": 46362624,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4157112,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 11,
+          "dead": 0,
+          "elapsed_s": 9.31570180000017,
+          "pending": 0,
+          "rss": 46661632,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4157112,
+            "main": 200704
+          }
+        },
+        {
+          "active": 0,
+          "block": 12,
+          "dead": 0,
+          "elapsed_s": 10.164816900000005,
+          "pending": 0,
+          "rss": 47206400,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4157112,
+            "main": 200704
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 90,
+        "escalate": 24,
+        "open": 90
+      },
+      "incident_ids": 90,
+      "init_s": 0.006106499999987136,
+      "kinds": {
+        "health": 183,
+        "incident": 204,
+        "severity": 500,
+        "telemetry": 409
+      },
+      "mode": "rule",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 47542272,
+      "pending_peak": 127,
+      "policy": "original",
+      "process_ms": {
+        "100": 1.943100000062259,
+        "50": 0.4230999993524165,
+        "95": 0.596199999563396,
+        "99": 0.8317000001625274
+      },
+      "processed": 20880,
+      "processed_per_s": 2054.1032497950005,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 47542272,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 20880,
+          "backpressure": 336,
+          "close": 90,
+          "commits": 20928,
+          "envelopes": 1296,
+          "escalate": 24,
+          "health": 85,
+          "health_DEGRADED": 37,
+          "health_HEALTHY": 74,
+          "health_OFFLINE": 24,
+          "health_RECOVERING": 24,
+          "health_STALE": 24,
+          "inputs": 21600,
+          "open": 90,
+          "processed": 20880,
+          "queue_peak": 64,
+          "review_snapshots": 1320,
+          "state": 296,
+          "transitions": 585
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 1296,
+          "attempts": 1296
+        },
+        "effective": "rule",
+        "health": {
+          "DEGRADED": 1,
+          "HEALTHY": 14
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "rule",
+        "review_policy": "original",
+        "rooms": 15,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 21600,
+      "simulated_s": 2880,
+      "stage": "volume",
+      "total_s": 10.172933799999555,
+      "transitions": 585,
+      "unique_acks": 1296,
+      "sha256": "140e113b54ab3033fda54a70961ffe0544c87bc7fda1fa9d310cce4edbcad809"
+    },
+    "volume-hybrid": {
+      "checkpoints": 15,
+      "close_s": 0.0015296999999918626,
+      "commit_s": 6.680221799994797,
+      "config": {
+        "blocks": 12,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+        "names": [
+          "normal",
+          "drift",
+          "cooking",
+          "steam",
+          "gas",
+          "optical",
+          "temperature",
+          "fire",
+          "warmup",
+          "unavailable",
+          "stuck",
+          "noise",
+          "saturation",
+          "loss",
+          "fire_outage"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 7.375,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 208896
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 4161232,
+        "main": 208896
+      },
+      "db_growth": 184320,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 20880,
+      "delivery_s": 0.41284169999835285,
+      "elapsed_s": 10.844188200000644,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.878637499999968,
+          "pending": 0,
+          "rss": 41218048,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4136512,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 2,
+          "dead": 0,
+          "elapsed_s": 1.7764028999999937,
+          "pending": 0,
+          "rss": 42110976,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 3,
+          "dead": 0,
+          "elapsed_s": 2.694422999999915,
+          "pending": 0,
+          "rss": 42582016,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 4,
+          "dead": 0,
+          "elapsed_s": 3.587237400000049,
+          "pending": 0,
+          "rss": 43106304,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 5,
+          "dead": 0,
+          "elapsed_s": 4.499492500000088,
+          "pending": 0,
+          "rss": 43896832,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 6,
+          "dead": 0,
+          "elapsed_s": 5.39663980000023,
+          "pending": 0,
+          "rss": 44404736,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 7,
+          "dead": 0,
+          "elapsed_s": 6.3264453000001595,
+          "pending": 0,
+          "rss": 45101056,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 8,
+          "dead": 0,
+          "elapsed_s": 7.242285300000731,
+          "pending": 0,
+          "rss": 45789184,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 9,
+          "dead": 0,
+          "elapsed_s": 8.14528590000009,
+          "pending": 0,
+          "rss": 46333952,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 10,
+          "dead": 0,
+          "elapsed_s": 9.048816600000464,
+          "pending": 0,
+          "rss": 47079424,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 11,
+          "dead": 0,
+          "elapsed_s": 9.94374870000047,
+          "pending": 0,
+          "rss": 47423488,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        },
+        {
+          "active": 0,
+          "block": 12,
+          "dead": 0,
+          "elapsed_s": 10.843887200000609,
+          "pending": 0,
+          "rss": 48365568,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4161232,
+            "main": 208896
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 90,
+        "escalate": 24,
+        "open": 90
+      },
+      "incident_ids": 90,
+      "init_s": 0.01003350000064529,
+      "kinds": {
+        "health": 183,
+        "incident": 204,
+        "severity": 500,
+        "telemetry": 409
+      },
+      "mode": "hybrid",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 48586752,
+      "pending_peak": 127,
+      "policy": "original",
+      "process_ms": {
+        "100": 2.247200000056182,
+        "50": 0.45959999988554046,
+        "95": 0.6308000001808978,
+        "99": 0.8509999997841078
+      },
+      "processed": 20880,
+      "processed_per_s": 1925.4553328389081,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 48586752,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 20880,
+          "backpressure": 336,
+          "close": 90,
+          "commits": 20928,
+          "envelopes": 1296,
+          "escalate": 24,
+          "health": 85,
+          "health_DEGRADED": 37,
+          "health_HEALTHY": 74,
+          "health_OFFLINE": 24,
+          "health_RECOVERING": 24,
+          "health_STALE": 24,
+          "inferences": 19872,
+          "inputs": 21600,
+          "open": 90,
+          "processed": 20880,
+          "queue_peak": 64,
+          "review_snapshots": 1368,
+          "state": 296,
+          "transitions": 585
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 1296,
+          "attempts": 1296
+        },
+        "effective": "hybrid",
+        "health": {
+          "DEGRADED": 1,
+          "HEALTHY": 14
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "hybrid",
+        "review_policy": "original",
+        "rooms": 15,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 21600,
+      "simulated_s": 2880,
+      "stage": "volume",
+      "total_s": 10.855751400001282,
+      "transitions": 585,
+      "unique_acks": 1296,
+      "sha256": "1d187386dbe5d22c65c6d75d36d6c034b4981df2092dbb4371ae6e7fbbbe65bc"
+    },
+    "endurance-rule": {
+      "checkpoints": 5,
+      "close_s": 0.0014902000002621207,
+      "commit_s": 5.956867000020793,
+      "config": {
+        "blocks": 36,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": null,
+        "names": [
+          "normal",
+          "fire_outage",
+          "saturation",
+          "fire",
+          "loss"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 6.125,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 98304
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 4144752,
+        "main": 98304
+      },
+      "db_growth": 73728,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 19440,
+      "delivery_s": 0.4991678000023967,
+      "elapsed_s": 9.383024400000068,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.2638809999998557,
+          "pending": 0,
+          "rss": 40706048,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 94208
+          }
+        },
+        {
+          "active": 0,
+          "block": 2,
+          "dead": 0,
+          "elapsed_s": 0.5244659999998476,
+          "pending": 0,
+          "rss": 41021440,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 3,
+          "dead": 0,
+          "elapsed_s": 0.7872288999997181,
+          "pending": 0,
+          "rss": 41320448,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 4,
+          "dead": 0,
+          "elapsed_s": 1.04277699999966,
+          "pending": 0,
+          "rss": 40587264,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 5,
+          "dead": 0,
+          "elapsed_s": 1.3030706999998074,
+          "pending": 0,
+          "rss": 40927232,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 6,
+          "dead": 0,
+          "elapsed_s": 1.5647901000002093,
+          "pending": 0,
+          "rss": 41181184,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 7,
+          "dead": 0,
+          "elapsed_s": 1.818134099999952,
+          "pending": 0,
+          "rss": 41426944,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 8,
+          "dead": 0,
+          "elapsed_s": 2.0744551999996474,
+          "pending": 0,
+          "rss": 41246720,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 9,
+          "dead": 0,
+          "elapsed_s": 2.3355774000001475,
+          "pending": 0,
+          "rss": 41525248,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 10,
+          "dead": 0,
+          "elapsed_s": 2.605656800000361,
+          "pending": 0,
+          "rss": 41844736,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 11,
+          "dead": 0,
+          "elapsed_s": 2.8705566999997245,
+          "pending": 0,
+          "rss": 42086400,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 12,
+          "dead": 0,
+          "elapsed_s": 3.129316999999901,
+          "pending": 0,
+          "rss": 42287104,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 13,
+          "dead": 0,
+          "elapsed_s": 3.3910297000002174,
+          "pending": 0,
+          "rss": 42557440,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 14,
+          "dead": 0,
+          "elapsed_s": 3.6512314999999944,
+          "pending": 0,
+          "rss": 42815488,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 15,
+          "dead": 0,
+          "elapsed_s": 3.9137774999999237,
+          "pending": 0,
+          "rss": 42872832,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 16,
+          "dead": 0,
+          "elapsed_s": 4.170510500000091,
+          "pending": 0,
+          "rss": 43327488,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 17,
+          "dead": 0,
+          "elapsed_s": 4.43080209999971,
+          "pending": 0,
+          "rss": 43618304,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 18,
+          "dead": 0,
+          "elapsed_s": 4.693957700000283,
+          "pending": 0,
+          "rss": 43892736,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 19,
+          "dead": 0,
+          "elapsed_s": 4.954983900000116,
+          "pending": 0,
+          "rss": 44072960,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 20,
+          "dead": 0,
+          "elapsed_s": 5.217539100000067,
+          "pending": 0,
+          "rss": 44380160,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 21,
+          "dead": 0,
+          "elapsed_s": 5.47906200000034,
+          "pending": 0,
+          "rss": 44630016,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 22,
+          "dead": 0,
+          "elapsed_s": 5.736338499999874,
+          "pending": 0,
+          "rss": 44892160,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 23,
+          "dead": 0,
+          "elapsed_s": 5.997524500000509,
+          "pending": 0,
+          "rss": 45129728,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 24,
+          "dead": 0,
+          "elapsed_s": 6.265876399999797,
+          "pending": 0,
+          "rss": 45404160,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 25,
+          "dead": 0,
+          "elapsed_s": 6.52754670000013,
+          "pending": 0,
+          "rss": 45666304,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 26,
+          "dead": 0,
+          "elapsed_s": 6.785652999999911,
+          "pending": 0,
+          "rss": 45912064,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 27,
+          "dead": 0,
+          "elapsed_s": 7.045438699999977,
+          "pending": 0,
+          "rss": 46125056,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 28,
+          "dead": 0,
+          "elapsed_s": 7.308639099999709,
+          "pending": 0,
+          "rss": 46436352,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 29,
+          "dead": 0,
+          "elapsed_s": 7.563495600000351,
+          "pending": 0,
+          "rss": 46809088,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 30,
+          "dead": 0,
+          "elapsed_s": 7.825693300000239,
+          "pending": 0,
+          "rss": 47071232,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 31,
+          "dead": 0,
+          "elapsed_s": 8.08866930000022,
+          "pending": 0,
+          "rss": 47181824,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 32,
+          "dead": 0,
+          "elapsed_s": 8.34934659999999,
+          "pending": 0,
+          "rss": 47579136,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 33,
+          "dead": 0,
+          "elapsed_s": 8.603293400000439,
+          "pending": 0,
+          "rss": 47849472,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 34,
+          "dead": 0,
+          "elapsed_s": 8.858974099999614,
+          "pending": 0,
+          "rss": 48144384,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 35,
+          "dead": 0,
+          "elapsed_s": 9.123194900000271,
+          "pending": 0,
+          "rss": 48222208,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 36,
+          "dead": 0,
+          "elapsed_s": 9.382829899999706,
+          "pending": 0,
+          "rss": 48656384,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 108,
+        "escalate": 72,
+        "open": 108
+      },
+      "incident_ids": 108,
+      "init_s": 0.00608009999996284,
+      "kinds": {
+        "health": 365,
+        "incident": 288,
+        "severity": 437,
+        "telemetry": 394
+      },
+      "mode": "rule",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 48783360,
+      "pending_peak": 49,
+      "policy": "original",
+      "process_ms": {
+        "100": 1.7785999998523039,
+        "50": 0.41060000057768775,
+        "95": 0.5776999996669474,
+        "99": 0.7476999999198597
+      },
+      "processed": 19440,
+      "processed_per_s": 2071.826648985359,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 48783360,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 19440,
+          "backpressure": 324,
+          "close": 108,
+          "commits": 19584,
+          "envelopes": 1484,
+          "escalate": 72,
+          "health": 252,
+          "health_DEGRADED": 36,
+          "health_HEALTHY": 113,
+          "health_OFFLINE": 72,
+          "health_RECOVERING": 72,
+          "health_STALE": 72,
+          "inputs": 21600,
+          "open": 108,
+          "processed": 19440,
+          "queue_peak": 64,
+          "review_snapshots": 3960,
+          "state": 149,
+          "transitions": 689
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 1484,
+          "attempts": 1538,
+          "deferred": 54,
+          "failures": 54,
+          "retries": 54
+        },
+        "effective": "rule",
+        "health": {
+          "HEALTHY": 5
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "rule",
+        "review_policy": "original",
+        "rooms": 5,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 21600,
+      "simulated_s": 8640,
+      "stage": "endurance",
+      "total_s": 9.390594700000293,
+      "transitions": 689,
+      "unique_acks": 1484,
+      "sha256": "35b7c94f789069d4dccf1fbf1032e22365d127c867cce8337e887a5df13f2c3f"
+    },
+    "endurance-hybrid": {
+      "checkpoints": 5,
+      "close_s": 0.0014825999996901373,
+      "commit_s": 6.119669899957444,
+      "config": {
+        "blocks": 36,
+        "busy_timeout": 500,
+        "interval": 2,
+        "journal_mode": "wal",
+        "locking_mode": "exclusive",
+        "model": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+        "names": [
+          "normal",
+          "fire_outage",
+          "saturation",
+          "fire",
+          "loss"
+        ],
+        "outbox": 10000,
+        "polarity": "falling",
+        "queue": 64,
+        "seed": 35001,
+        "settings": "offline-experimental-1",
+        "synchronous": 2,
+        "telemetry_every": 50,
+        "ticks": 120
+      },
+      "cpu_s": 6.90625,
+      "db_after_close": {
+        "-shm": 0,
+        "-wal": 0,
+        "main": 98304
+      },
+      "db_before_close": {
+        "-shm": 0,
+        "-wal": 4152992,
+        "main": 98304
+      },
+      "db_growth": 73728,
+      "db_initial": {
+        "-shm": 0,
+        "-wal": 8272,
+        "main": 24576
+      },
+      "delivered": 19440,
+      "delivery_s": 0.5140540999982477,
+      "elapsed_s": 10.287016599999333,
+      "environment": {
+        "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+        "logical_cpus": 8,
+        "os": "Windows-11-10.0.26300-SP0",
+        "psutil": "7.2.2",
+        "python": "3.13.14",
+        "ram": 33873780736,
+        "sqlite": "3.50.4"
+      },
+      "history": [
+        {
+          "active": 0,
+          "block": 1,
+          "dead": 0,
+          "elapsed_s": 0.29090999999971245,
+          "pending": 0,
+          "rss": 41603072,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 94208
+          }
+        },
+        {
+          "active": 0,
+          "block": 2,
+          "dead": 0,
+          "elapsed_s": 0.5818046999993385,
+          "pending": 0,
+          "rss": 41947136,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 3,
+          "dead": 0,
+          "elapsed_s": 0.8681235999993078,
+          "pending": 0,
+          "rss": 40939520,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 4,
+          "dead": 0,
+          "elapsed_s": 1.1439001999997345,
+          "pending": 0,
+          "rss": 41259008,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4124152,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 5,
+          "dead": 0,
+          "elapsed_s": 1.4246782000000167,
+          "pending": 0,
+          "rss": 41594880,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 6,
+          "dead": 0,
+          "elapsed_s": 1.7059906999993473,
+          "pending": 0,
+          "rss": 41873408,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 7,
+          "dead": 0,
+          "elapsed_s": 2.02106939999976,
+          "pending": 0,
+          "rss": 41697280,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 8,
+          "dead": 0,
+          "elapsed_s": 2.3438618000000133,
+          "pending": 0,
+          "rss": 42000384,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 9,
+          "dead": 0,
+          "elapsed_s": 2.6565367999992304,
+          "pending": 0,
+          "rss": 42278912,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 10,
+          "dead": 0,
+          "elapsed_s": 2.9402148999997735,
+          "pending": 0,
+          "rss": 42500096,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 11,
+          "dead": 0,
+          "elapsed_s": 3.228923399999985,
+          "pending": 0,
+          "rss": 42786816,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4140632,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 12,
+          "dead": 0,
+          "elapsed_s": 3.511788499999966,
+          "pending": 0,
+          "rss": 43036672,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 13,
+          "dead": 0,
+          "elapsed_s": 3.7916244999996707,
+          "pending": 0,
+          "rss": 43319296,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 14,
+          "dead": 0,
+          "elapsed_s": 4.068851899999572,
+          "pending": 0,
+          "rss": 43560960,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 15,
+          "dead": 0,
+          "elapsed_s": 4.344073899999785,
+          "pending": 0,
+          "rss": 43859968,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 16,
+          "dead": 0,
+          "elapsed_s": 4.620738099999471,
+          "pending": 0,
+          "rss": 44122112,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 17,
+          "dead": 0,
+          "elapsed_s": 4.912965099999383,
+          "pending": 0,
+          "rss": 44355584,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 18,
+          "dead": 0,
+          "elapsed_s": 5.1944018999993204,
+          "pending": 0,
+          "rss": 44691456,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 19,
+          "dead": 0,
+          "elapsed_s": 5.467363099999602,
+          "pending": 0,
+          "rss": 44937216,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 20,
+          "dead": 0,
+          "elapsed_s": 5.750486799999635,
+          "pending": 0,
+          "rss": 45199360,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 21,
+          "dead": 0,
+          "elapsed_s": 6.031088899999304,
+          "pending": 0,
+          "rss": 45404160,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 22,
+          "dead": 0,
+          "elapsed_s": 6.3151239999997415,
+          "pending": 0,
+          "rss": 45699072,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 23,
+          "dead": 0,
+          "elapsed_s": 6.605036799999652,
+          "pending": 0,
+          "rss": 46084096,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 24,
+          "dead": 0,
+          "elapsed_s": 6.876160799999525,
+          "pending": 0,
+          "rss": 46333952,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 25,
+          "dead": 0,
+          "elapsed_s": 7.149499899999682,
+          "pending": 0,
+          "rss": 46481408,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 26,
+          "dead": 0,
+          "elapsed_s": 7.419853800000055,
+          "pending": 0,
+          "rss": 46759936,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 27,
+          "dead": 0,
+          "elapsed_s": 7.6977339999994,
+          "pending": 0,
+          "rss": 47030272,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4144752,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 28,
+          "dead": 0,
+          "elapsed_s": 7.981110499999886,
+          "pending": 0,
+          "rss": 47267840,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 29,
+          "dead": 0,
+          "elapsed_s": 8.26437039999928,
+          "pending": 0,
+          "rss": 47665152,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 30,
+          "dead": 0,
+          "elapsed_s": 8.560342400000081,
+          "pending": 0,
+          "rss": 47931392,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 31,
+          "dead": 0,
+          "elapsed_s": 8.850603599999886,
+          "pending": 0,
+          "rss": 48193536,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 32,
+          "dead": 0,
+          "elapsed_s": 9.152946799999881,
+          "pending": 0,
+          "rss": 48439296,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 33,
+          "dead": 0,
+          "elapsed_s": 9.44471429999976,
+          "pending": 0,
+          "rss": 48742400,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 34,
+          "dead": 0,
+          "elapsed_s": 9.72591569999986,
+          "pending": 0,
+          "rss": 49045504,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 35,
+          "dead": 0,
+          "elapsed_s": 10.010597499999676,
+          "pending": 0,
+          "rss": 49102848,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        },
+        {
+          "active": 0,
+          "block": 36,
+          "dead": 0,
+          "elapsed_s": 10.286707499999466,
+          "pending": 0,
+          "rss": 49545216,
+          "sizes": {
+            "-shm": 0,
+            "-wal": 4152992,
+            "main": 98304
+          }
+        }
+      ],
+      "incident_actions": {
+        "close": 108,
+        "escalate": 72,
+        "open": 108
+      },
+      "incident_ids": 108,
+      "init_s": 0.011575200000152108,
+      "kinds": {
+        "health": 365,
+        "incident": 288,
+        "severity": 437,
+        "telemetry": 394
+      },
+      "mode": "hybrid",
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "peak_working_set": 49680384,
+      "pending_peak": 49,
+      "policy": "original",
+      "process_ms": {
+        "100": 2.1464999999807333,
+        "50": 0.45709999994869577,
+        "95": 0.6302000001596753,
+        "99": 0.8497999997416628
+      },
+      "processed": 19440,
+      "processed_per_s": 1889.760730045022,
+      "rejected": 0,
+      "reopen_verified": true,
+      "rss": 49680384,
+      "runtime": {
+        "active": 0,
+        "counters": {
+          "accepted": 19440,
+          "backpressure": 324,
+          "close": 108,
+          "commits": 19584,
+          "envelopes": 1484,
+          "escalate": 72,
+          "health": 252,
+          "health_DEGRADED": 36,
+          "health_HEALTHY": 113,
+          "health_OFFLINE": 72,
+          "health_RECOVERING": 72,
+          "health_STALE": 72,
+          "inferences": 17928,
+          "inputs": 21600,
+          "open": 108,
+          "processed": 19440,
+          "queue_peak": 64,
+          "review_snapshots": 4104,
+          "state": 149,
+          "transitions": 689
+        },
+        "dead": 0,
+        "delivery": {
+          "acknowledged": 1484,
+          "attempts": 1538,
+          "deferred": 54,
+          "failures": 54,
+          "retries": 54
+        },
+        "effective": "hybrid",
+        "health": {
+          "HEALTHY": 5
+        },
+        "inference_failures": 0,
+        "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+        "pending": 0,
+        "queue_depth": 0,
+        "requested": "hybrid",
+        "review_policy": "original",
+        "rooms": 5,
+        "source_state": "receiving",
+        "status": "running"
+      },
+      "scheduled": 21600,
+      "simulated_s": 8640,
+      "stage": "endurance",
+      "total_s": 10.300074399999176,
+      "transitions": 689,
+      "unique_acks": 1484,
+      "sha256": "7d0946e262ec32d0bf8c7edcb14901a8cce51b1bb17abd187f355b9aa67a1a8c"
+    }
+  },
+  "idle_probe": {
+    "cpu_s": 0.015625,
+    "empty_reads": 30,
+    "health": {
+      "active": 0,
+      "counters": {
+        "disconnect": 1,
+        "inputs": 32,
+        "queue_peak": 1
+      },
+      "delivery": {},
+      "effective": "rule",
+      "health": {
+        "STARTUP": 1
+      },
+      "inference_failures": 0,
+      "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+      "queue_depth": 0,
+      "requested": "rule",
+      "review_policy": "original",
+      "rooms": 1,
+      "source_state": "exhausted",
+      "status": "running"
+    },
+    "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+    "wall_s": 1.5148002000005363
+  },
+  "demo": {
+    "active": 0,
+    "counters": {
+      "accepted": 432,
+      "backpressure": 7,
+      "close": 1,
+      "commits": 434,
+      "envelopes": 28,
+      "escalate": 1,
+      "health": 4,
+      "health_HEALTHY": 4,
+      "health_OFFLINE": 1,
+      "health_RECOVERING": 1,
+      "health_STALE": 1,
+      "inferences": 432,
+      "inputs": 450,
+      "open": 1,
+      "processed": 432,
+      "queue_peak": 64,
+      "review_snapshots": 27,
+      "state": 6,
+      "transitions": 13
+    },
+    "dead": 0,
+    "delivery": {
+      "acknowledged": 28,
+      "attempts": 29,
+      "deferred": 1,
+      "failures": 1,
+      "retries": 1
+    },
+    "effective": "hybrid",
+    "health": {
+      "HEALTHY": 3
+    },
+    "inference_failures": 0,
+    "kinds": [
+      "health",
+      "incident",
+      "severity",
+      "telemetry"
+    ],
+    "mock_acknowledged": 28,
+    "notice": "SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY",
+    "pending": 0,
+    "queue_depth": 0,
+    "requested": "hybrid",
+    "review_policy": "original",
+    "rooms": 3,
+    "source_state": "receiving",
+    "status": "running"
+  }
+}
