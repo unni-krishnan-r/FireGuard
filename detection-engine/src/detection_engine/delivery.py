@@ -59,7 +59,12 @@ class MockBackend:
         if self.failures:
             self.failures -= 1
             return Ack(key, False)
-        self.received.setdefault(key, envelope)
+        body = encode(envelope)
+        if key not in self.received:
+            # Keep a detached JSON snapshot, even if the caller mutates its input.
+            self.received[key] = json.loads(body)
+        elif encode(self.received[key]) != body:
+            return Ack(key, False, retryable=False)
         return Ack(key, True)
 
 
@@ -156,8 +161,11 @@ def _pending(row, sources, config):
 
 class Store:
     """One local writer. Never silently erase unknown or damaged databases."""
-    def __init__(self, path: Path, monitor: Monitor, limit: int = 10000):
+    version = None  # Legacy callers (including the isolated v2 lab) use STORE.
+
+    def __init__(self, path: Path, monitor: Monitor, limit: int = 10000, *, binding=None):
         self.limit = limit
+        self.background_active = False
         self.stats = Counter()
         self.failed = False
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,6 +178,7 @@ class Store:
             if self.db.execute("PRAGMA locking_mode=EXCLUSIVE").fetchone() != ("exclusive",):
                 raise sqlite3.OperationalError("cannot reserve checkpoint")
             signature = fingerprint(encode(asdict(monitor.cfg)))
+            version = self.version or STORE
             if new:
                 with self.db:
                     self.db.executescript("""
@@ -180,11 +189,19 @@ class Store:
                           attempts INTEGER DEFAULT 0, due REAL DEFAULT 0, dead INTEGER DEFAULT 0);
                     """)
                     self.db.execute("INSERT INTO config VALUES (?)", (signature,))
-                    self.db.execute(f"PRAGMA user_version={STORE}")
-            if (self.db.execute("PRAGMA user_version").fetchone()[0] != STORE
+                    self._initialize()
+                    if binding is not None:
+                        self.db.execute("CREATE TABLE session_binding(body TEXT NOT NULL)")
+                        self.db.execute("INSERT INTO session_binding VALUES (?)", (encode(binding.public()),))
+                    self.db.execute(f"PRAGMA user_version={version}")
+            if (self.db.execute("PRAGMA user_version").fetchone()[0] != version
                     or self.db.execute("PRAGMA quick_check").fetchone() != ("ok",)
                     or self.db.execute("SELECT signature FROM config").fetchall() != [(signature,)]):
                 raise ValueError("incompatible checkpoint")
+            bound = self.db.execute("SELECT 1 FROM sqlite_schema WHERE name='session_binding'").fetchone()
+            if (bool(bound) != (binding is not None) or bound and
+                    self.db.execute("SELECT body FROM session_binding").fetchall() != [(encode(binding.public()),)]):
+                raise ValueError("checkpoint session mismatch")
             if self.db.execute("PRAGMA journal_mode=WAL").fetchone() != ("wal",):
                 raise sqlite3.OperationalError("WAL unavailable")
             self.db.execute("PRAGMA synchronous=FULL")
@@ -196,10 +213,13 @@ class Store:
                     raise ValueError("checkpoint identity mismatch")
                 self._restore(monitor, item)
                 name, synthetic, room = item["key"]
+                if binding and (Source(name, synthetic) != binding.source or room not in binding.rooms):
+                    raise ValueError("restored room outside session")
                 sources[fingerprint(encode([name, synthetic]))[:16], room] = item["key"]
             for row in self.db.execute("SELECT id,body,checksum,attempts,due,dead FROM pending"):
                 _pending(row, sources, monitor.cfg.version)
             self.db.execute("CREATE INDEX IF NOT EXISTS pending_status ON pending(dead)")
+            self._validate_storage()
             self.db.commit()
         except (KeyError, TypeError, RecursionError, IndexError) as exc:
             self.db.close()
@@ -207,6 +227,12 @@ class Store:
         except BaseException:
             self.db.close()
             raise
+
+    def _initialize(self):
+        pass
+
+    def _validate_storage(self):
+        pass
 
     @staticmethod
     def _restore(monitor, item):
@@ -264,22 +290,27 @@ class Store:
         with self.db:
             self.db.execute("INSERT OR REPLACE INTO rooms VALUES (?,?,?)",
                             (fingerprint(encode(identity)), data, fingerprint(data)))
-            for msg in messages:
-                body = encode(msg)
-                key = msg["idempotency_key"]
-                inserted = self.db.execute(
-                    "INSERT INTO pending(id,body,checksum) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",
-                    (key, body, fingerprint(body)))
-                if not inserted.rowcount and self.db.execute(
-                        "SELECT body,checksum FROM pending WHERE id=?", (key,)
-                ).fetchone() != (body, fingerprint(body)):
-                    raise ValueError("conflicting outbox event")
-            if messages and self.db.execute("SELECT count(*) FROM pending").fetchone()[0] > self.limit:
-                raise OverflowError("outbox full: drain and replay from last committed sample")
+            return self._stage(messages)
+
+    def _stage(self, messages):
+        for msg in messages:
+            body = encode(msg)
+            key = msg["idempotency_key"]
+            inserted = self.db.execute(
+                "INSERT INTO pending(id,body,checksum) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",
+                (key, body, fingerprint(body)))
+            if not inserted.rowcount and self.db.execute(
+                    "SELECT body,checksum FROM pending WHERE id=?", (key,)
+            ).fetchone() != (body, fingerprint(body)):
+                raise ValueError("conflicting outbox event")
+        if messages and self.db.execute("SELECT count(*) FROM pending").fetchone()[0] > self.limit:
+            raise OverflowError("outbox full: drain and replay from last committed sample")
 
     def deliver(self, backend: Adapter, *, now: float | None = None, budget: int = 64,
                 retries: int = 3, delay: float = 1.0) -> int:
         """At-least-once, oldest first. Retry on subsequent calls, never sleep here."""
+        if self.background_active:
+            raise RuntimeError("background delivery already owns dispatch")
         now = time.time() if now is None else now
         if not (type(retries) is int and 0 <= retries <= 10 and type(budget) is int
                 and 1 <= budget <= 10000 and _time(delay) and 0 < delay <= 60
@@ -288,52 +319,81 @@ class Store:
         try:
             return self._drain(backend, now, budget, retries, delay)
         except (sqlite3.Error, ValueError):
-            self.failed = True
+            self.sync_failure()
             LOG.error(encode({"event": "outbox_storage_failure"}))
             raise
+
+    def sync_failure(self):
+        self.failed = True
+
+    def next_delivery(self, now):
+        """Immutable head snapshot. Only the owner may select or complete rows."""
+        row = self.db.execute("SELECT id,body,checksum,attempts,due FROM pending "
+                              "WHERE dead=0 ORDER BY rowid LIMIT 1").fetchone()
+        if row is None or row[4] > now:
+            return None
+        return self._checked_head(row)
+
+    def _checked_head(self, row):
+        key, body, checksum, attempts, _ = row
+        if _checked(body, checksum)["idempotency_key"] != key:
+            raise ValueError("outbox identity mismatch")
+        self.stats["attempts"] += 1
+        if attempts:
+            self.stats["retries"] += 1
+        return row
+
+    def complete_delivery(self, row, ack, now, retries=3, delay=1.0):
+        key, body, checksum, attempts, due = row
+        current = self.db.execute(
+            "SELECT id,body,checksum,attempts,due FROM pending WHERE id=? AND dead=0",
+            (key,)).fetchone()
+        if current != row or not self._eligible(key):
+            self.stats["stale_results"] += 1
+            return False, False
+        if (not isinstance(ack, Ack) or type(ack.key) is not str or ack.key != key
+                or type(ack.accepted) is not bool or type(ack.retryable) is not bool):
+            self.stats["invalid_acks"] += 1
+            ack = Ack(key, False)
+        with self.db:
+            if ack.accepted is True:
+                self._on_receipt(key)
+                self.db.execute("DELETE FROM pending WHERE id=?", (key,))
+            else:
+                dead = not ack.retryable or attempts >= retries
+                self.db.execute("UPDATE pending SET attempts=?, due=?, dead=? WHERE id=?",
+                                (attempts+1, now+delay*2**min(attempts, 10), dead, key))
+        if ack.accepted:
+            self.stats["acknowledged"] += 1
+            return True, True
+        self.stats["failures"] += 1
+        self.stats["terminal" if dead else "deferred"] += 1
+        if dead or self.stats["failures"] == 1:
+            LOG.warning(encode({"event": "delivery_dead" if dead else "delivery_deferred",
+                                "attempt": attempts+1}))
+        return False, dead
+
+    def _eligible(self, key):
+        return True
+
+    def _on_receipt(self, key):
+        pass
 
     def _drain(self, backend, now, budget, retries, delay):
         total = 0
         for _ in range(budget):
-            row = self.db.execute("SELECT id,body,checksum,attempts,due FROM pending "
-                                  "WHERE dead=0 ORDER BY rowid LIMIT 1").fetchone()
-            if row is None or row[4] > now:
+            row = self.next_delivery(now)
+            if row is None:
                 break
-            key, body, checksum, attempts, _ = row
-            msg = _checked(body, checksum)
-            if msg["idempotency_key"] != key:
-                raise ValueError("outbox identity mismatch")
-            self.stats["attempts"] += 1
-            if attempts:
-                self.stats["retries"] += 1
             try:
-                ack = backend.send(msg)
+                ack = backend.send(json.loads(row[1]))
             except Exception:
-                # A failing adapter may already have accepted the envelope.
                 self.stats["adapter_errors"] += 1
-                ack = Ack(key, False)
-            if (not isinstance(ack, Ack) or type(ack.key) is not str or ack.key != key
-                    or type(ack.accepted) is not bool or type(ack.retryable) is not bool):
-                self.stats["invalid_acks"] += 1
-                ack = Ack(key, False)
-            with self.db:
-                if ack.accepted is True:
-                    self.db.execute("DELETE FROM pending WHERE id=?", (key,))
-                else:
-                    dead = not ack.retryable or attempts >= retries
-                    self.db.execute("UPDATE pending SET attempts=?, due=?, dead=? WHERE id=?",
-                                    (attempts+1, now+delay*2**min(attempts, 10), dead, key))
-            if ack.accepted:
-                self.stats["acknowledged"] += 1
-                total += 1
-            else:
-                self.stats["failures"] += 1
-                self.stats["terminal" if dead else "deferred"] += 1
-                if dead or self.stats["failures"] == 1:
-                    LOG.warning(encode({"event": "delivery_dead" if dead else "delivery_deferred",
-                                        "attempt": attempts+1}))
-                if not dead:
-                    break
+                ack = Ack(row[0], False)
+            accepted, advance = self.complete_delivery(row, ack, now, retries, delay)
+            total += accepted
+            if not advance:
+                break
         return total
 
     def counts(self):

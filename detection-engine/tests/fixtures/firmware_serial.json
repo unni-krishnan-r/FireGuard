@@ -1,0 +1,34 @@
+{
+  "synthetic": true,
+  "origin": "Source-derived examples and deliberate corruptions, no physical capture",
+  "samples": [
+    ["normal", "DATA,B1-F1-R101,401,26.3,54.1,319,1830", [26.3,54.1,319,1830]],
+    ["DHT pair failed", "DATA,B1-F1-R101,402,nan,nan,325,1840", [null,null,325,1840]],
+    ["MQ2 warming", "DATA,B1-F1-R101,1,25.0,53.0,-1,1880", [25.0,53.0,null,1880]],
+    ["all disabled", "DATA,B1-F1-R101,2,nan,nan,-1,-1", [null,null,null,null]],
+    ["flame disabled", "DATA,B1-F1-R101,403,25.0,55.0,310,-1", [25.0,55.0,310,null]],
+    ["lower DHT limits", "DATA,B1-F1-R101,404,-40.0,0.0,0,4095", [-40.0,0.0,0,4095]],
+    ["upper DHT limits", "DATA,B1-F1-R101,405,80.0,100.0,4095,0", [80.0,100.0,4095,0]]
+  ],
+  "invalid": [
+    ["DATA,B1-F1-R101,1,25.0,50.0,300", "malformed", "field_count"],
+    ["DATA,B1-F1-R101,1,25,50.0,300,1800", "malformed", "decimal"],
+    ["DATA,B1-F1-R101,4294967296,25.0,50.0,300,1800", "invalid", "sequence"],
+    ["DATA,bad,1,25.0,50.0,300,1800", "invalid", "room"],
+    ["DATA,B1-F1-R101,2,25.0,50.0,4096,1800", "invalid", "measurement"],
+    ["DATA,B1-F1-R101,3,25.0,50.0,300,-2", "invalid", "measurement"],
+    ["DATA,B1-F1-R101,4,80.1,50.0,300,1800", "invalid", "measurement"]
+  ],
+  "interleaved": [
+    "[INIT] ESP-NOW initialized",
+    "[SYSTEM] Gateway ready",
+    "[SYSTEM] Waiting for RoomNodes...",
+    "DATA,B1-F1-R101,4294967295,25.1,50.1,300,1700",
+    "DATA,B1-F1-R102,100,25.1,50.1,300,1700",
+    "DATA,B1-F1-R101,0,25.2,50.2,301,1701",
+    "DATA,B1-F1-R102,100,25.1,50.1,300,1700",
+    "[DHT22] Invalid reading",
+    "DATA,B1-F1-R102,103,nan,nan,305,1702",
+    "DATA,B1-F1-R102,1,25.1,50.1,-1,1700"
+  ]
+}

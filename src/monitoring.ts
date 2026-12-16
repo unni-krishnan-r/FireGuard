@@ -82,7 +82,7 @@ export const average = (values: unknown[]) => {
   return available.length ? available.reduce((sum, value) => sum + value, 0) / available.length : null
 }
 
-export function makeHistory(rooms: RoomView[], period: number, stamp: number, history: Sample[]) {
+export function makeHistory(rooms: {id:string}[], period: number, stamp: number, history: Sample[]) {
   return history.filter(sample => sample.time >= stamp - period * 60_000).map(sample => {
     const readings = rooms.map(room => sample.readings[room.id])
     const temp = average(readings.map(value => value?.temp))

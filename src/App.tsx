@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ArrowDownToLine, ArrowRight, Bell, Building2, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock3, FlaskConical, Flame, LayoutDashboard, LogOut, Map, Menu, Moon, Plus, Radio, Settings, Sun, TriangleAlert, WifiOff } from 'lucide-react'
 import { FloorPlan, Metrics, RoomTable, Status, Telemetry } from './dashboard'
@@ -38,7 +38,15 @@ function ListPanel({ title, detail, children }: { title: string; detail: string;
   return <section className="panel list-panel"><div className="panel-head"><div><h2>{title}</h2><p>{detail}</p></div></div>{children}</section>
 }
 
+const Emulator = lazy(() => import('./Emulator'))
+
 export default function App() {
+  return new URLSearchParams(location.search).get('mode') === 'emulator'
+    ? <Suspense fallback={<p>Opening local Firebase viewer…</p>}><Emulator brand={<Brand />} /></Suspense>
+    : <Simulation />
+}
+
+function Simulation() {
   const [page, setPage] = useState<Page>('Overview')
   const [buildings, setBuildings] = useState(initialBuildings)
   const [floors, setFloors] = useState(initialFloors)
@@ -229,7 +237,7 @@ export default function App() {
     <div className="workspace">
       <header className="topbar">
         <div className="breadcrumb"><Button className="mobile-menu icon-control" variant="ghost" aria-label="Open navigation" aria-expanded={mobileNav} onClick={() => { modalTrigger.current = document.activeElement as HTMLElement; setMobileNav(true) }}><Menu size={22} /></Button><span className="breadcrumb-root">Command Center</span><ChevronRight className="breadcrumb-divider" size={15} /><strong>{page}</strong></div>
-        <div className="top-actions"><span className="simulation"><FlaskConical size={15} /><span>Simulation mode</span></span><Button className="icon-control theme-button" variant="ghost" aria-label={light ? 'Use dark mode' : 'Use light mode'} onClick={() => setLight(!light)}><ThemeIcon size={18} /></Button>
+        <div className="top-actions"><a className="simulation" href="?mode=emulator">Firebase viewer</a><span className="simulation"><FlaskConical size={15} /><span>Simulation mode</span></span><Button className="icon-control theme-button" variant="ghost" aria-label={light ? 'Use dark mode' : 'Use light mode'} onClick={() => setLight(!light)}><ThemeIcon size={18} /></Button>
           <Button className="icon-control notification-button" variant="ghost" aria-label={`Notifications, ${notificationIncidents.length + notificationConnections.length} available`} onClick={() => { modalTrigger.current = document.activeElement as HTMLElement; setNotifications(true) }}><Bell size={18} />{notificationIncidents.length + notificationConnections.length > 0 && <i />}</Button></div>
       </header>
 

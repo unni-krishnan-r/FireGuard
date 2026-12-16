@@ -1,0 +1,129 @@
+import registry from './demo-sessions.json' with { type: 'json' }
+
+export type Binding = { site:string; gateway:string; demo_id:string; acquisition_id:string; environment:string; nodes:Record<string,string> }
+export type Session = { site: string; session: string; stream: string; rooms: string[]; binding: Binding }
+export const sessions: Session[] = registry.map(s => ({
+  ...s, binding:{...s.binding,nodes:Object.fromEntries(Object.entries(s.binding.nodes).map(([room,node])=>[room,node!]))},
+  rooms:Object.keys(s.binding.nodes)
+}))
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+const alias = /^[a-z0-9_-]{1,48}$/i
+
+export function matches(session: Session, value: unknown) {
+  const b = value as Binding
+  return !!b && b.environment === 'synthetic' && b.site === session.site && b.gateway === session.binding.gateway &&
+    b.demo_id === session.binding.demo_id && b.acquisition_id === session.binding.acquisition_id &&
+    !!b.nodes && Object.keys(b.nodes).length === session.rooms.length &&
+    session.rooms.every(id => b.nodes[id] === session.binding.nodes[id])
+}
+
+export function validRegistry(list: Session[]) {
+  return list.length > 0 && new Set(list.flatMap(s => [s.binding.demo_id,s.binding.acquisition_id])).size === 2*list.length &&
+    new Set(list.map(s => JSON.stringify([s.site, s.session]))).size === list.length &&
+    list.every(s => alias.test(s.site) && s.session.trim() && alias.test(s.binding.gateway) &&
+      uuid.test(s.binding.demo_id) && uuid.test(s.binding.acquisition_id) && matches(s, s.binding) &&
+      new Set(Object.values(s.binding.nodes)).size === s.rooms.length && Object.values(s.binding.nodes).every(n => alias.test(n)) &&
+      /^[0-9a-f]{16}$/.test(s.stream) && s.rooms.length >= 1 && s.rooms.length <= 3 &&
+      new Set(s.rooms).size === s.rooms.length &&
+      s.rooms.every(id => id.length <= 15 && /^B\d+-F\d+-R\d+$/.test(id)))
+}
+
+export const states = ['healthy','unknown','unavailable','disconnected','degraded'] as const
+export type RuntimeReport = {
+  schema: string; binding: Binding; updated_ms: number; expires_ms: number
+  detection: string; sync: string; storage: string; acquisition: string
+  pending: number|null; deferred: number|null; dead: number|null
+}
+
+export function statusState(session:Session, report:RuntimeReport|undefined, confirmed:boolean, now:number) {
+  if (!report || report.schema !== 'fireguard.status.v1' || !matches(session,report.binding) ||
+      !Number.isSafeInteger(report.updated_ms) || report.updated_ms > now + 2000 ||
+      report.expires_ms !== report.updated_ms+35000 ||
+      ![report.detection,report.sync,report.storage,report.acquisition].every(v => states.some(s=>s===v)) ||
+      ![report.pending,report.deferred,report.dead].every(v => v===null || (Number.isSafeInteger(v) && v>=0)))
+    return 'Unavailable'
+  if (now >= report.expires_ms) return 'Expired'
+  if (!confirmed) return 'Disconnected'
+  return 'Current'
+}
+
+export const pageSize = 60
+export type Series = 'sample_room'|'state_room'|'incident'
+export async function indexed(session:Session, id:string, data:Record<string, unknown>, series:Series, room?:string) {
+  const event = await decodeReceipt(session,id,data)
+  if (data.acquisition_id !== session.binding.acquisition_id || data.at !== event.at ||
+      (series === 'incident' ? event.kind !== 'incident' || data.incident !== true :
+       data[series] !== room || event.room !== room || (event.kind === 'telemetry') !== (series === 'sample_room')))
+    throw Error('Index mismatch')
+  return event
+}
+
+// Defensive limit on a single in-memory projection. The viewer only supplies bounded windows.
+export const maxEvents = 3 * (pageSize + 1) + pageSize
+const notice = 'MOCK SERIAL / SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY'
+const severities = ['UNKNOWN', 'NORMAL', 'WATCH', 'WARNING', 'CRITICAL']
+const health = ['STARTUP', 'HEALTHY', 'DEGRADED', 'STALE', 'OFFLINE', 'RECOVERING']
+const identifier = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)
+type Point = { at: number; room: string }
+export type Reading = Point & { kind: 'telemetry'; temp: number | null; humidity: number | null; mq2: number | null; optical: number | null }
+export type Transition = Point & { kind: 'incident' | 'health' | 'severity'; severity: string; health: string; action: string; incident: string | null }
+export type Receipt = Reading | Transition
+
+function sensor(field: {quality: string; value: unknown} | undefined, low: number, high: number, adc = false) {
+  const n = field?.value
+  return field?.quality === 'valid' && typeof n === 'number' && n >= low && n <= high &&
+    (!adc || Number.isInteger(n)) ? n : null
+}
+
+export async function decodeReceipt(session: Session, id: string, data: Record<string, unknown>): Promise<Receipt> {
+  const {body, checksum} = data
+  if (typeof body !== 'string' || !/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid receipt')
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+  if (Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('') !== checksum)
+    throw Error('Invalid checksum')
+  const {schema, stream, room, at_s: at, idempotency_key, synthetic, notice: label, kind, payload: p} = JSON.parse(body)
+  if (schema !== 'fireguard.proposal.v1' || stream !== session.stream || !session.rooms.includes(room) ||
+      synthetic !== true || label !== notice || idempotency_key !== id || !Number.isFinite(at) || at < 0)
+    throw Error('Unexpected event scope')
+  if (kind === 'telemetry') {
+    const f = p.fields
+    return {kind, at, room, temp: sensor(f.temperature_c, -40, 80), humidity: sensor(f.humidity_pct, 0, 100),
+      mq2: sensor(f.mq2_adc, 0, 4095, true), optical: sensor(f.flame_adc, 0, 4095, true)}
+  }
+  if (!['incident', 'health', 'severity'].includes(kind) || !severities.includes(p.severity) ||
+      !health.includes(p.health) || p.room !== room || p.at_s !== at || !identifier(p.transition_id) ||
+      (p.incident_id !== null && !identifier(p.incident_id)) ||
+      (kind === 'incident' && (!p.incident_id || !['open','escalate','close'].includes(p.action))))
+    throw Error('Invalid transition')
+  return {kind, at, room, severity: p.severity, health: p.health, action: p.action, incident: p.incident_id}
+}
+
+export function project(session: Session, receipts: Iterable<Receipt>) {
+  const ordered = Array.from(receipts).sort((a,b) => a.at - b.at)
+  if (ordered.length > maxEvents) throw Error('Incomplete session')
+  const rooms = session.rooms.map(id => {
+    const history: Reading[] = []
+    let state: Transition | undefined
+    for (const event of ordered) {
+      if (event.room !== id) continue
+      if (event.kind === 'telemetry') {
+        if (history[history.length - 1]?.at === event.at) throw Error('Ambiguous reading')
+        history.push(event)
+      } else {
+        if (state?.at === event.at && (state.severity !== event.severity || state.health !== event.health ||
+            state.incident !== event.incident || state.action !== event.action)) throw Error('Ambiguous state')
+        state = event
+      }
+    }
+    const last: Reading | undefined = history[history.length - 1]
+    return {id, history, last, state, active: state && state.action !== 'close' ? state.incident : null}
+  })
+  const incidents = ordered.filter((e): e is Transition => e.kind === 'incident').reverse()
+  return {rooms, incidents}
+}
+
+export function freshness(at: number | undefined, advanced: number | undefined, now: number, confirmed: boolean, initial: number) {
+  if (at === undefined) return 'Unavailable'
+  if (!confirmed || now - (advanced ?? initial) >= 10000) return 'Stale'
+  return advanced === undefined ? 'Age unknown' : 'Receiving'
+}

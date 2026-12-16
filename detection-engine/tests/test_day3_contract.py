@@ -9,7 +9,7 @@ import pytest
 
 from detection_engine.advisory import Advice
 from detection_engine.contract import Source
-from detection_engine.delivery import MockBackend, envelopes, source_notice, REPLAY_NOTICE
+from detection_engine.delivery import Ack, MockBackend, envelopes, source_notice, REPLAY_NOTICE
 from detection_engine.fusion import Health, Severity
 from detection_engine.monitor import RoomState
 from detection_engine.runtime import Config, Input, Runtime
@@ -104,8 +104,74 @@ def test_observed_same_coordinate_changed_content(messages, tmp_path):
     key = first["idempotency_key"]
     assert changed["idempotency_key"] == key and changed["payload"] != first["payload"]
     mock = MockBackend()
-    assert mock.send(first).accepted and mock.send(changed).accepted
-    assert mock.received == {key: first}  # Existing limitation, not desired acceptance.
+    assert mock.send(first).accepted
+    assert mock.send(changed) == Ack(key, False, retryable=False)
+    assert mock.received == {key: first}
+
+
+def test_mock_preserves_snapshot_and_accepts_reordered_retry(messages):
+    original = messages["telemetry"]
+    key = original["idempotency_key"]
+    sent = deepcopy(original)
+    mock = MockBackend()
+    assert mock.send(sent).accepted
+    saved = mock.received[key]
+    sent["payload"]["fields"]["mq2_adc"]["value"] = 320
+    assert mock.send(sent) == Ack(key, False, retryable=False)
+    retry = dict(reversed(list(original.items())))
+    assert mock.send(retry).accepted
+    assert mock.received == {key: original} and mock.received[key] is saved
+    # A new mock has no durable receipt for this key.
+    assert MockBackend().send(sent).accepted
+
+
+def test_mock_transport_failure_retries_before_acceptance(messages):
+    original = messages["telemetry"]
+    mock = MockBackend(failures=1)
+    assert mock.send(original) == Ack(original["idempotency_key"], False, retryable=True)
+    assert not mock.received
+    assert mock.send(original).accepted
+
+
+@pytest.mark.parametrize("fault", ["lost", "wrong_key"])
+def test_mock_conflict_during_sender_recovery(tmp_path, fault):
+    first = config(tmp_path / "first.sqlite")
+    other = config(tmp_path / "other.sqlite")
+    receiver = MockBackend()
+    row = "SELECT id,body,checksum FROM pending ORDER BY rowid LIMIT 1"
+
+    def interrupt_reply(msg):
+        assert receiver.send(msg).accepted
+        if fault == "lost":
+            raise TimeoutError
+        return Ack("wrong", True)
+
+    adapter = Mock()
+    adapter.send.side_effect = interrupt_reply
+    with Runtime(first) as rt:
+        feed(rt)
+        saved = rt.store.db.execute(row).fetchone()
+        assert rt.store.deliver(adapter, now=0, budget=1) == 0
+        assert rt.store.stats["adapter_errors" if fault == "lost" else "invalid_acks"] == 1
+    key, body, _ = saved
+    assert receiver.received == {key: json.loads(body)}
+
+    with Runtime(other) as rt:
+        feed(rt, gas=320)
+        conflict = rt.store.db.execute(row).fetchone()
+        assert conflict[0] == key and conflict[1] != body
+        assert rt.store.deliver(receiver, now=0, budget=1) == 0
+        assert rt.store.counts()["dead"] == 1
+    with Runtime(other) as rt:
+        dead = rt.store.db.execute("SELECT id,body,checksum FROM pending WHERE dead=1")
+        assert dead.fetchall() == [conflict]
+
+    with Runtime(first) as rt:
+        assert rt.store.db.execute(row).fetchone() == saved
+        assert rt.store.deliver(receiver, now=0.5, budget=1) == 0
+        assert rt.store.deliver(receiver, now=1, budget=1) == 1
+        assert not rt.store.db.execute("SELECT 1 FROM pending WHERE id=?", (key,)).fetchone()
+    assert receiver.received == {key: json.loads(body)}
 
 
 def test_observed_ack_loss_restart(tmp_path):

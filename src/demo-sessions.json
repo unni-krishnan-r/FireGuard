@@ -1,0 +1,29 @@
+[
+  {
+    "site": "Campus", "session": "Lab exercise", "stream": "e953d49e68039e73",
+    "binding": {
+      "site": "Campus", "environment": "synthetic", "gateway": "batch-k",
+      "demo_id": "717d5d2a-425b-4ef6-b3e7-3dd511a9124b",
+      "acquisition_id": "a8268a37-5b4a-438c-9af3-5ed96565b800",
+      "nodes": {"B1-F1-R1": "RN1", "B1-F1-R2": "RN2", "B1-F2-R3": "RN3"}
+    }
+  },
+  {
+    "site": "Campus", "session": "Seminar", "stream": "65f48691526c6ae5",
+    "binding": {
+      "site": "Campus", "environment": "synthetic", "gateway": "seminar",
+      "demo_id": "611c076a-d448-40ed-842c-80246012bfe4",
+      "acquisition_id": "82e43560-4103-4546-9e80-1f42c5e051b0",
+      "nodes": {"B1-F1-R1": "RN1"}
+    }
+  },
+  {
+    "site": "Annex", "session": "Workshop", "stream": "985c6426f6fdf619",
+    "binding": {
+      "site": "Annex", "environment": "synthetic", "gateway": "lab",
+      "demo_id": "6cbda344-95dc-4841-a631-0e54fae4aaa7",
+      "acquisition_id": "5283e848-5ff2-456f-8b8f-008de8f1d5da",
+      "nodes": {"B2-F1-R1": "RN4", "B2-F1-R2": "RN5"}
+    }
+  }
+]

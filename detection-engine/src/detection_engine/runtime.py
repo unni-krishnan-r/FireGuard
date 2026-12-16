@@ -3,6 +3,7 @@ from collections import Counter, deque
 from contextlib import closing
 from dataclasses import dataclass
 import logging
+import sqlite3
 from pathlib import Path
 from time import perf_counter, monotonic
 from typing import Iterable, Iterator
@@ -10,6 +11,7 @@ from typing import Iterable, Iterator
 import psutil
 
 from .advisory import Advisor, REVIEW_POLICIES, load
+from .binding import Binding
 from .contract import ROOM, Event, Kind, Source, Values, parse_line, validate
 from .corpus import NOTICE
 from .delivery import Store, encode, envelopes
@@ -36,9 +38,15 @@ class Config:
     baud: int = 115200
     timeout: float = 1
     retries: int = 3
+    continuity: bool = False
     review_policy: str = "original"
+    binding: Binding | None = None
 
     def __post_init__(self):
+        if self.binding is not None and (not isinstance(self.binding, Binding) or not self.continuity):
+            raise ValueError("session binding requires v2 continuity")
+        if type(self.continuity) is not bool or self.continuity and self.database is None:
+            raise ValueError("continuity requires a checkpoint")
         if self.review_policy not in REVIEW_POLICIES:
             raise ValueError("invalid review policy")
         if self.mode not in ("rule", "hybrid") or not isinstance(self.settings, Settings):
@@ -148,6 +156,8 @@ class Runtime:
         self.queue = deque()
         self.counts = Counter()
         self.closed = self.failed = False
+        self.delivery = None
+        self.publisher = None
         self.failure = None
         self.connection = "idle"
         model = None
@@ -164,7 +174,12 @@ class Runtime:
         self.advisor = Advisor(model, cfg.review_policy)
         # Acquire the database last so earlier initialization failures own no handles.
         try:
-            self.store = Store(cfg.database, self.monitor, cfg.outbox_limit) if cfg.database else None
+            store = Store
+            if cfg.continuity:
+                from .outbox_v2 import ContinuityStore
+                store = ContinuityStore
+            options = {"binding": cfg.binding} if cfg.binding else {}
+            self.store = store(cfg.database, self.monitor, cfg.outbox_limit, **options) if cfg.database else None
         except Exception:
             LOG.error(encode({"event": "checkpoint_startup_failed"}))
             raise
@@ -185,10 +200,40 @@ class Runtime:
                 self.flush()
         finally:
             self.closed = True
-            if self.store:
-                self.store.close()
+            try:
+                if self.publisher:
+                    self.publisher.close()
+                if self.delivery:
+                    self.delivery.close()
+            finally:
+                if self.store:
+                    self.store.close()
             LOG.info(encode({"event": "shutdown", "counters": self.counts,
                              "undrained": len(self.queue), "reason": self.failure}))
+
+    def start_delivery(self, factory, *, budget, rate=3, shutdown=2.5):
+        """Opt in to an isolated worker. Poll it during idle periods too."""
+        from .background import BackgroundDelivery
+        self._ready()
+        binding = self.cfg.binding
+        def checked_factory():
+            adapter = factory()
+            if getattr(adapter, "binding", None) != binding:
+                if hasattr(adapter, "close"):
+                    adapter.close()
+                raise ValueError("adapter binding mismatch")
+            return adapter
+        self.delivery = BackgroundDelivery(self.store, checked_factory, budget=budget,
+                                           rate=rate, shutdown=shutdown)
+        return self.delivery
+
+    def start_status(self):
+        from .runtime_status import StatusPublisher
+        self._ready()
+        if self.publisher:
+            raise ValueError("status already started")
+        self.publisher = StatusPublisher(self)
+        return self.publisher
 
     def _ready(self):
         if self.closed or self.failed or (self.store and self.store.failed):
@@ -245,7 +290,18 @@ class Runtime:
     def process(self, item: Input):
         self._ready()
         try:
-            return self._process(item)
+            result = self._process(item)
+            if self.cfg.continuity and result is not None and not self.delivery:
+                try:
+                    self.store.promote()
+                except (sqlite3.Error, ValueError):
+                    self.store.sync_failure()
+                    LOG.error(encode(dict(event="promotion_failed", local_commit=True)))
+            if self.delivery and not self.delivery.closed:
+                self.delivery.poll()
+            if self.publisher and not self.publisher.stop.is_set():
+                self.publisher.poll()
+            return result
         except BaseException as exc:
             # Never drain later rows against state mutated by an uncommitted sample.
             if not self.failed:
@@ -255,6 +311,13 @@ class Runtime:
     def _process(self, item: Input):
         event = item.event
         reading = event.reading if event else None
+        binding = self.cfg.binding
+        if binding:
+            room = reading.room if reading else item.silent_room
+            if item.source != binding.source or (room is not None and room not in binding.rooms):
+                self.counts["registration_rejected"] += 1
+                LOG.warning(encode({"event": "unregistered_input"}))
+                return None
         if type(item.at) not in (int, float) or not 0 <= item.at < float("inf"):
             raise ValueError("invalid elapsed time")
         if (not isinstance(item.source.name, str) or not 1 <= len(item.source.name) <= 256
@@ -312,6 +375,9 @@ class Runtime:
             try:
                 self.store.commit(self.monitor, key, messages)
             except BaseException as exc:
+                if isinstance(exc, sqlite3.Error):
+                    self.counts["sqlite_full" if getattr(exc, "sqlite_errorcode", None)
+                                == sqlite3.SQLITE_FULL else "sqlite_error"] += 1
                 self._fail("outbox_capacity" if isinstance(exc, OverflowError) else "persistence_error")
                 raise
             self.counts["commits"] += 1
@@ -321,10 +387,17 @@ class Runtime:
     def health(self):
         if self.failed or (self.store and self.store.failed):
             return dict(notice=NOTICE, status="failed", reason=self.failure or "outbox_storage",
+                        persistence_failed=self.failure == "persistence_error" or bool(self.store and self.store.failed),
                         counters=dict(self.counts), queue_depth=len(self.queue))
         if self.closed:
             return dict(notice=NOTICE, status="closed", counters=dict(self.counts))
         values = self.monitor.rooms.values()
+        storage = self.store.counts() if self.store else {}
+        if self.cfg.continuity:
+            storage = self.store.status()
+            storage["sync_paused"] = self.delivery.paused if self.delivery else None
+            storage["sync_degraded"] |= bool(storage["sync_paused"])
+            storage["persistence_failed"] = False
         return dict(notice=NOTICE, requested=self.cfg.mode,
                     status="running", source_state=self.connection,
                     delivery=dict(self.store.stats) if self.store else {},
@@ -333,7 +406,7 @@ class Runtime:
                     inference_failures=self.advisor.failures, counters=dict(self.counts),
                     rooms=len(values), active=sum(bool(s.incident) for s in values),
                     health=dict(Counter(s.health for s in values)),
-                    queue_depth=len(self.queue), **(self.store.counts() if self.store else {}))
+                    queue_depth=len(self.queue), **storage)
 
 
 def iterate(inputs):

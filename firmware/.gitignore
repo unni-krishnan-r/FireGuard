@@ -1,0 +1,6 @@
+**/LocalConfig.h
+**/build/
+*.elf
+*.bin
+*.obj
+*.exe

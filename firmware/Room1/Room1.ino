@@ -1,0 +1,218 @@
+// Sanitized RoomNode. LocalConfig supplies this room and its Gateway destination.
+#include <FireGuardRadio.h>
+#include <DHT.h>
+#include <math.h>
+#if __has_include("LocalConfig.h")
+#include "LocalConfig.h"
+#else
+static constexpr Binding gatewayPeer = {};
+#endif
+
+RadioRetry radio;
+bool configured = false;
+#define ENABLE_DHT22 true
+#define ENABLE_FLAME true
+#define ENABLE_MQ2   true
+
+#define ENABLE_FLAME_DIGITAL false
+
+#define SEND_MS 2000
+
+#define DHT_PIN       27
+#define DHT_TYPE      DHT22
+
+#define FLAME_AO_PIN  35
+#define FLAME_DO_PIN  32
+
+#define MQ2_AO_PIN    34
+
+#define ADC_SAMPLES 10
+
+const uint32_t MQ2_WARMUP_MS = 600000UL;
+
+const int SENSOR_UNAVAILABLE = -1;
+
+DHT dht(DHT_PIN, DHT_TYPE);
+
+Reading reading;
+uint32_t sequenceNumber = 0, lastSendTime = 0, mq2StartTime = 0;
+int readAnalogAverage(uint8_t pin) {
+
+  uint32_t total = 0;
+
+  for (int i = 0; i < ADC_SAMPLES; i++) {
+    total += analogRead(pin);
+    delay(2);
+  }
+
+  return total / ADC_SAMPLES;
+}
+
+void readDHT22(Reading &r) {
+
+  r.temp = NAN;
+  r.hum = NAN;
+
+  if (!ENABLE_DHT22) {
+    return;
+  }
+
+  float temperature = dht.readTemperature();
+  float humidity = dht.readHumidity();
+
+  if (isnan(temperature) || isnan(humidity) ||
+      temperature < -40.0 || temperature > 80.0 ||
+      humidity < 0.0 || humidity > 100.0) {
+
+    Serial.println("[DHT22] Invalid reading");
+    return;
+  }
+
+  r.temp = temperature;
+  r.hum = humidity;
+}
+
+void readFlameSensor(Reading &r) {
+
+  r.flame = SENSOR_UNAVAILABLE;
+
+  if (!ENABLE_FLAME) {
+    return;
+  }
+
+  r.flame = readAnalogAverage(FLAME_AO_PIN);
+}
+
+bool isMQ2Ready() {
+
+  if (!ENABLE_MQ2) {
+    return false;
+  }
+
+  return (millis() - mq2StartTime >= MQ2_WARMUP_MS);
+}
+
+void readMQ2(Reading &r) {
+
+  r.gas = SENSOR_UNAVAILABLE;
+
+  if (!ENABLE_MQ2) {
+    return;
+  }
+
+  if (!isMQ2Ready()) {
+    return;
+  }
+
+  r.gas = readAnalogAverage(MQ2_AO_PIN);
+}
+
+void readSensors(Reading &r) {
+
+  memset(&r, 0, sizeof(r));
+
+  snprintf(r.room, sizeof(r.room), "%s", gatewayPeer.room);
+
+  r.seq = ++sequenceNumber;
+
+  readDHT22(r);
+  readFlameSensor(r);
+  readMQ2(r);
+
+  r.ms = millis();
+}
+
+bool initializeNode() {
+  if (!beginRadio()) return false;
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, gatewayPeer.address, 6);
+  peer.channel = RADIO_CHANNEL;
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = false;
+  if (esp_now_add_peer(&peer) != ESP_OK) {
+    Serial.println("[ERROR] peer registration failed");
+    esp_now_deinit();
+    return false;
+  }
+  Serial.println("[SYSTEM] RoomNode ready");
+  return true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("[INIT] RoomNode fixed-channel ESP-NOW");
+  configured = validRegistry(&gatewayPeer, 1);
+  if (!configured) {
+    Serial.println("[ERROR] invalid or missing registration; sampling and radio disabled");
+    return;
+  }
+  analogReadResolution(12);
+
+  if (ENABLE_DHT22) {
+
+    dht.begin();
+
+    Serial.println("[INIT] DHT22 enabled");
+  }
+
+  if (ENABLE_FLAME) {
+
+    pinMode(FLAME_AO_PIN, INPUT);
+
+    analogSetPinAttenuation(
+      FLAME_AO_PIN, ADC_11db
+    );
+
+    if (ENABLE_FLAME_DIGITAL) {
+
+      pinMode(FLAME_DO_PIN, INPUT);
+    }
+
+    Serial.println("[INIT] KY-026 enabled");
+  }
+
+  if (ENABLE_MQ2) {
+
+    pinMode(MQ2_AO_PIN, INPUT);
+
+    analogSetPinAttenuation(
+      MQ2_AO_PIN, ADC_11db
+    );
+
+    mq2StartTime = millis();
+
+    Serial.println("[INIT] MQ-2 warming up");
+
+  } else {
+
+    Serial.println("[INIT] MQ-2 disabled");
+  }
+
+  lastSendTime = millis();
+}
+
+void loop() {
+  if (!configured) {
+    delay(100);
+    return;
+  }
+  uint32_t now = millis();
+  serviceRadio(radio, now, initializeNode);
+  if (uint32_t(now - lastSendTime) >= SEND_MS) {
+    lastSendTime = now;
+    readSensors(reading);
+    Serial.printf(DATA_FORMAT, reading.room, (unsigned long)reading.seq, reading.temp,
+                  reading.hum, reading.gas, reading.flame);
+    if (radio.ready) {
+      esp_err_t result = esp_now_send(gatewayPeer.address, (const uint8_t *)&reading, sizeof(reading));
+      if (result != ESP_OK) {
+        Serial.printf("[TX] submission failed code=%d\n", int(result));
+        if (result == ESP_ERR_ESPNOW_NOT_INIT || result == ESP_ERR_ESPNOW_NOT_FOUND)
+          radioLost(radio, now);
+      }
+    } else {
+      Serial.println("[TX] radio unavailable");
+    }
+  }
+  delay(5);
+}
