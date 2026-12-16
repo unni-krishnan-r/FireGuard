@@ -51,6 +51,7 @@ class BackgroundDelivery:
         self.remaining, self.rate, self.shutdown = budget, rate, shutdown
         self.next_start = 0
         self.pending = self.paused = None
+        self.priority_only = False
         self.closed = False
         self.requests, self.results = Queue(1), Queue(1)
         self.stop = Event()
@@ -73,6 +74,7 @@ class BackgroundDelivery:
         self._owner()
         if self.remaining:
             self.paused = None
+            self.priority_only = False
 
     def _collect(self):
         if self.pending is None:
@@ -83,8 +85,13 @@ class BackgroundDelivery:
             return
         row = self.pending
         self.pending = None
+        if status == "priority_reserve" and self.store.version == 2:
+            self.priority_only = True
+            self.store.stats[status] += 1
+            return
         if status in ("unavailable", "deadline", "quota", "permission", "service",
-                      "configuration", "adapter_error"):
+                      "configuration", "adapter_error", "daily_budget", "budget_storage",
+                      "budget_clock", "budget_boundary", "priority_reserve"):
             # Stop a prolonged outage from exhausting the ordinary retry counter.
             # No ACK is applied. A later resume sends exactly the same head.
             self._pause(status)
@@ -115,7 +122,8 @@ class BackgroundDelivery:
             return
         if time.monotonic() < self.next_start:
             return
-        row = self.store.next_delivery(time.time())
+        row = (self.store.priority_delivery(time.time()) if self.priority_only
+               else self.store.next_delivery(time.time()))
         if row:
             self.pending = row
             self.remaining -= 1

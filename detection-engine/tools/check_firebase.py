@@ -45,6 +45,11 @@ def run_phase(phase):
         listeners(True)
     else:
         listeners(False)
+    if phase == "rules":
+        subprocess.run([sys.executable, "detection-engine/tests/operational_rules.py"],
+                       check=True, env=env, timeout=45)
+        listeners(True)
+        return
     subprocess.run([sys.executable, *CHECKS.split()[1:], "-k", "test_" + phase],
                    check=True, env=env, timeout=100)
     if phase == "first":
@@ -62,13 +67,15 @@ def main():
     if any(os.getenv(key) for key in ("GOOGLE_APPLICATION_CREDENTIALS", "FIREBASE_TOKEN")):
         raise RuntimeError("use a clean shell without credentials")
     dashboard = sys.argv[1:] == ["--dashboard"]
-    if len(sys.argv) > 1 and not dashboard:
+    rules = sys.argv[1:] == ["--operational-rules"]
+    if len(sys.argv) > 1 and not dashboard and not rules:
         phase = sys.argv[1]
-        if phase not in ("first", "restart", "offline"):
+        if phase not in ("first", "restart", "offline", "rules"):
             raise ValueError("unknown emulator phase")
         run_phase(phase)
         return
-    cfg = json.loads((ROOT / "firebase.json").read_text())["emulators"]
+    filename = "firebase.operational.json" if rules else "firebase.json"
+    cfg = json.loads((ROOT / filename).read_text())["emulators"]
     if (set(cfg) != {"auth", "firestore", "hub", "logging", "ui", "singleProjectMode"}
             or cfg["ui"]["enabled"] is not False or cfg["singleProjectMode"] is not True
             or any(cfg[name]["host"] != LOCAL or cfg[name]["port"] != port
@@ -87,8 +94,14 @@ def main():
                PYTHONDONTWRITEBYTECODE="1")
     env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), str(java / "bin"), env["PATH"]])
     cli = ["node", "node_modules/firebase-tools/lib/bin/firebase.js", "emulators:exec",
-           "--config", "firebase.json", "--only", "firestore,auth", "--project", PROJECT]
+           "--config", filename, "--only", "firestore,auth", "--project", PROJECT]
     listeners(False)
+    if rules:
+        subprocess.run([*cli, "python detection-engine/tools/check_firebase.py rules"], check=True, env=env)
+        time.sleep(.5)
+        listeners(False)
+        print("Operational policy emulator stopped. Test ports released.")
+        return
     with tempfile.TemporaryDirectory(dir=CACHE) as work:
         env.update(FG_TEST_DB=str(Path(work) / "sender.sqlite"),
                    FG_SNAPSHOT=str(Path(work) / "snapshot.json"))

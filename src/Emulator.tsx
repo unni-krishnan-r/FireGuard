@@ -7,15 +7,28 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { MetricTiles, Telemetry } from './dashboard'
 import { formatReading } from './monitoring'
 import { Button } from './ui'
-import { sessions, validRegistry, statusState, freshness } from './receipts'
+import { sessions as demos, validRegistry, statusState, freshness } from './receipts'
 import type { Session, Transition, Reading } from './receipts'
 import { useFeed } from './sessionFeed'
 
-const app = initializeApp({projectId: 'demo-fireguard-local', apiKey: 'demo-only'}, 'fireguard-emulator')
-const auth = initializeAuth(app, {persistence: browserSessionPersistence})
-connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true})
-const db = getFirestore(app)
-connectFirestoreEmulator(db, '127.0.0.1', 8080)
+declare const __FIREGUARD_RELEASE__: ReturnType<typeof import('./commissioning').approvedViewer>
+const live = new URLSearchParams(location.search).get('mode') === 'operational'
+const release = __FIREGUARD_RELEASE__
+const sessions = live && release ? [release.registration] : demos
+
+function initializeViewer() {
+  if (live) {
+    if (!release || release.origin !== location.origin || !validRegistry(sessions,'operational')) return null
+  } else if (!validRegistry(demos) || !['127.0.0.1','localhost'].includes(location.hostname)) return null
+  const app = initializeApp(live ? release!.options : {projectId:'demo-fireguard-local',apiKey:'demo-only'},
+    live ? 'fireguard-operational' : 'fireguard-emulator')
+  const auth = initializeAuth(app,{persistence:browserSessionPersistence})
+  if (!live) connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true})
+  const db = getFirestore(app)
+  if (!live) connectFirestoreEmulator(db,'127.0.0.1',8080)
+  return {auth,db}
+}
+const viewer = initializeViewer()
 
 function Login({brand}: {brand: ReactNode}) {
   const [error, setError] = useState(false)
@@ -24,17 +37,17 @@ function Login({brand}: {brand: ReactNode}) {
     const data = new FormData(e.currentTarget)
     setError(false)
     try {
-      await signInWithEmailAndPassword(auth, String(data.get('email')), String(data.get('password')))
+      await signInWithEmailAndPassword(viewer!.auth, String(data.get('email')), String(data.get('password')))
     } catch { setError(true) }
   }
   return <div className="login-screen"><form className="panel login-panel" onSubmit={login}>
-    {brand}<span className="simulation">Local Firebase emulator · Synthetic only</span>
+    {brand}<span className="simulation">{live ? 'Operational · '+release!.options.projectId : 'Local Firebase emulator · Synthetic only'}</span>
     <h1>Open session viewer</h1>
-    <p className="muted">Use a disposable emulator account. Never enter a real password.</p>
-    <label className="form-field w-full">Emulator email<input required type="email" name="email" autoComplete="off" /></label>
-    <label className="form-field w-full">Emulator password<input required type="password" name="password" autoComplete="off" /></label>
-    {error && <p role="alert">Sign-in failed. Check the local emulator and test account.</p>}
-    <Button variant="primary" className="w-full">Sign in locally</Button>
+    <p className="muted">{live ? 'Use the verified operator account for this project.' : 'Use a disposable emulator account. Never enter a real password.'}</p>
+    <label className="form-field w-full">Email<input required type="email" name="email" autoComplete="off" /></label>
+    <label className="form-field w-full">Password<input required type="password" name="password" autoComplete="off" /></label>
+    {error && <p role="alert">Sign-in failed. Check the selected environment and account.</p>}
+    <Button variant="primary" className="w-full">{live ? 'Sign in' : 'Sign in locally'}</Button>
     <a className="muted" href="?mode=simulation">Open standalone simulation</a>
   </form></div>
 }
@@ -48,22 +61,22 @@ export default function Emulator({brand}: {brand: ReactNode}) {
   const [uid, setUid] = useState<string | null>()
   const [session, setSession] = useState(sessions[0])
   const [generation, reconnect] = useState(0)
-  useEffect(() => onAuthStateChanged(auth, user => setUid(user?.uid ?? null)), [])
-  if (!validRegistry(sessions) || !['127.0.0.1','localhost'].includes(location.hostname)) return <p>Local session configuration unavailable.</p>
-  if (uid === undefined) return <p>Checking local authentication…</p>
+  useEffect(() => viewer ? onAuthStateChanged(viewer.auth, user => setUid(user?.uid ?? null)) : undefined, [])
+  if (!viewer) return <p>Viewer disabled for this environment.</p>
+  if (uid === undefined) return <p>Checking authentication…</p>
   if (!uid) return <Login brand={brand}/>
   const choices = sessions.filter(s => s.site === session.site)
   return <>
     <header className="topbar flex-wrap py-3">{brand}
       <div className="flex gap-3 items-center flex-wrap">
-        <span className="simulation">Synthetic · Firebase emulator</span>
+        <span className="simulation">{live ? 'Operational · '+release!.options.projectId : 'Synthetic · Firebase emulator'}</span>
         <a href="?mode=simulation">Standalone simulation</a>
-        <Button onClick={() => signOut(auth)}>Sign out</Button>
+        <Button onClick={() => signOut(viewer.auth)}>Sign out</Button>
       </div>
     </header>
     <main className="main">
       <div className="page-head">
-        <div><h1>Session overview</h1><p>Experimental readings · No physical monitoring or emergency alerts</p></div>
+        <div><h1>Session overview</h1><p>{live ? 'Experimental serial input · No emergency alerts' : 'Experimental readings · No physical monitoring or emergency alerts'}</p></div>
         <div className="page-actions">
           <Select label="Site" value={session.site} options={[...new Set(sessions.map(s => s.site))]} select={site => setSession(sessions.find(s => s.site === site)!)} />
           <Select label="Session" value={session.session} options={choices.map(s => s.session)} select={v => setSession(choices.find(s => s.session === v)!)} />
@@ -80,7 +93,7 @@ const value = (n?: number | null, unit = '') => formatReading(n, v => v + unit)
 const actions: Record<string,string> = {open:'Opened', escalate:'Escalated', close:'Closed'}
 
 function Overview({session}: {session: Session}) {
-  const {view, status, report, history, pageError} = useFeed(db,session)
+  const {view, status, report, history, pageError} = useFeed(viewer!.db,session)
   const [selected, select] = useState(session.rooms[0])
   const [period, setPeriod] = useState(30)
   const [now, tick] = useState(Date.now)

@@ -41,8 +41,8 @@ function ListPanel({ title, detail, children }: { title: string; detail: string;
 const Emulator = lazy(() => import('./Emulator'))
 
 export default function App() {
-  return new URLSearchParams(location.search).get('mode') === 'emulator'
-    ? <Suspense fallback={<p>Opening local Firebase viewer…</p>}><Emulator brand={<Brand />} /></Suspense>
+  return ['emulator','operational'].includes(new URLSearchParams(location.search).get('mode') ?? '')
+    ? <Suspense fallback={<p>Opening Firebase viewer…</p>}><Emulator brand={<Brand />} /></Suspense>
     : <Simulation />
 }
 

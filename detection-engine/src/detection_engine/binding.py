@@ -23,6 +23,7 @@ class Binding:
     demo_id: str
     acquisition_id: str
     nodes: tuple[tuple[str, str], ...]
+    destination: str | None = None
 
     @classmethod
     def parse(cls, text):
@@ -34,6 +35,9 @@ class Binding:
             raise ValueError("invalid registration") from exc
 
     def __post_init__(self):
+        if self.destination is not None and (self.environment != "operational" or not re.fullmatch(
+                r"(?!demo-)[a-z][a-z0-9-]{4,28}[a-z0-9]/[a-z]+-[a-z]+[0-9]+", self.destination)):
+            raise ValueError("invalid pinned project/location")
         for value in (self.demo_id, self.acquisition_id):
             uid = UUID(value)
             if uid.version != 4 or str(uid) != value:
@@ -59,4 +63,7 @@ class Binding:
         return tuple(room for room, _ in self.nodes)
 
     def public(self):
-        return {**asdict(self), "nodes": dict(self.nodes)}
+        data = {**asdict(self), "nodes": dict(self.nodes)}
+        if self.destination is None:
+            del data["destination"]
+        return data

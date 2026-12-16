@@ -11,7 +11,8 @@ from detection_engine.binding import Binding
 
 from firebase_admin import auth
 from detection_engine.contract import Source
-from detection_engine.firestore_emulator import FirestoreEmulator, require_emulators
+from detection_engine.firestore_emulator import FirestoreEmulator, require_emulators, PROJECT
+from detection_engine.quota import WriteBudget
 from detection_engine.runtime import Config, Input, Runtime
 from detection_engine.settings import Polarity, Settings
 from detection_engine.stream import decode
@@ -23,10 +24,11 @@ ROOMS = ("B1-F1-R1", "B1-F1-R2", "B1-F2-R3")
 WORK = Path(os.environ["FG_TEST_DB"]).parent
 SESSION = json.loads(Path("src/demo-sessions.json").read_text())[0]
 BINDING = Binding.parse(json.dumps(SESSION["binding"]))
+LEDGER = WORK / "demo-quota.sqlite"
 
 
 def sdk_client():
-    return FirestoreEmulator(SOURCE, binding=BINDING)
+    return FirestoreEmulator(SOURCE, binding=BINDING, budget=WriteBudget(LEDGER, PROJECT))
 
 
 def feed(rt, start, end, gas=320, missing=False):
@@ -109,6 +111,7 @@ def main(phase):
     config = Config(database=WORK / "dashboard.sqlite", continuity=True, binding=BINDING,
                     telemetry_every=1, outbox_limit=4, settings=Settings(polarity=Polarity.FALLING))
     if phase == "first":
+        WriteBudget.initialize(LEDGER, PROJECT)
         with closing(sdk_client()) as sdk:
             assert sdk.stream == SESSION["stream"]
             sdk.ensure_binding()
@@ -121,16 +124,18 @@ def main(phase):
                     raise AssertionError("remote session marker mismatch accepted")
             operator = auth.create_user(email="demo@example.invalid", password=os.environ["FG_LOCAL_ACCOUNT"],
                                         app=sdk.app)
+            sdk.budget.charge("other")
             sdk.client.document(f"{sdk.scope}/operators/{operator.uid}").create(
                 {"operator": True}, timeout=2, retry=None)
         check("login")
+    budget = WriteBudget(LEDGER, PROJECT)
     with Runtime(config) as rt:
         if phase == "offline":
             feed(rt, 40, 43)
             assert rt.health()["active"] == 0
             worker = rt.start_delivery(sdk_client, budget=50, rate=60)
             drain(rt, worker, offline=True)
-            publisher = rt.start_status()
+            publisher = rt.start_status(emulator_budget=budget)
             publisher.poll()
             check("expired")
             assert publisher.failures and not rt.failed
@@ -138,7 +143,7 @@ def main(phase):
             feed(rt, 1, 35)
             worker = rt.start_delivery(sdk_client, budget=500, rate=60)
             drain(rt, worker)
-            publish(rt.start_status())
+            publish(rt.start_status(emulator_budget=budget))
             check("normal")
             subprocess.run(["node", "--experimental-strip-types", "detection-engine/tests/session_rules.mjs"],
                            check=True, timeout=15)
@@ -152,7 +157,7 @@ def main(phase):
             check("denied")
         else:
             assert phase == "restart" and rt.health()["deferred"] == 10
-            publisher = rt.start_status()
+            publisher = rt.start_status(emulator_budget=budget)
             publish(publisher)
             check("prior")
             worker = rt.start_delivery(sdk_client, budget=150, rate=60)
@@ -167,6 +172,10 @@ def main(phase):
                 count = sum(1 for _ in receipts.stream(timeout=5, retry=None))
                 assert 180 < count < 300
                 print("Pre-extension delivered receipts", count, flush=True)
+                usage = budget.usage()
+                print("Combined budget", usage, flush=True)
+                assert usage["marker"] == usage["other"] == 1 and usage["status"] >= 3
+                assert sum(usage[k] for k in ("incident","health","severity","telemetry")) >= count
     if phase == "restart":
         large(config)
 

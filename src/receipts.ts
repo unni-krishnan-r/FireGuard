@@ -1,6 +1,6 @@
 import registry from './demo-sessions.json' with { type: 'json' }
 
-export type Binding = { site:string; gateway:string; demo_id:string; acquisition_id:string; environment:string; nodes:Record<string,string> }
+export type Binding = { site:string; gateway:string; demo_id:string; acquisition_id:string; environment:string; destination?:string; nodes:Record<string,string> }
 export type Session = { site: string; session: string; stream: string; rooms: string[]; binding: Binding }
 export const sessions: Session[] = registry.map(s => ({
   ...s, binding:{...s.binding,nodes:Object.fromEntries(Object.entries(s.binding.nodes).map(([room,node])=>[room,node!]))},
@@ -11,16 +11,17 @@ const alias = /^[a-z0-9_-]{1,48}$/i
 
 export function matches(session: Session, value: unknown) {
   const b = value as Binding
-  return !!b && b.environment === 'synthetic' && b.site === session.site && b.gateway === session.binding.gateway &&
+  return !!b && b.environment === session.binding.environment && b.destination === session.binding.destination &&
+    b.site === session.site && b.gateway === session.binding.gateway &&
     b.demo_id === session.binding.demo_id && b.acquisition_id === session.binding.acquisition_id &&
     !!b.nodes && Object.keys(b.nodes).length === session.rooms.length &&
     session.rooms.every(id => b.nodes[id] === session.binding.nodes[id])
 }
 
-export function validRegistry(list: Session[]) {
+export function validRegistry(list: Session[], environment = 'synthetic') {
   return list.length > 0 && new Set(list.flatMap(s => [s.binding.demo_id,s.binding.acquisition_id])).size === 2*list.length &&
     new Set(list.map(s => JSON.stringify([s.site, s.session]))).size === list.length &&
-    list.every(s => alias.test(s.site) && s.session.trim() && alias.test(s.binding.gateway) &&
+    list.every(s => s.binding.environment === environment && alias.test(s.site) && s.session.trim() && alias.test(s.binding.gateway) &&
       uuid.test(s.binding.demo_id) && uuid.test(s.binding.acquisition_id) && matches(s, s.binding) &&
       new Set(Object.values(s.binding.nodes)).size === s.rooms.length && Object.values(s.binding.nodes).every(n => alias.test(n)) &&
       /^[0-9a-f]{16}$/.test(s.stream) && s.rooms.length >= 1 && s.rooms.length <= 3 &&
@@ -60,6 +61,7 @@ export async function indexed(session:Session, id:string, data:Record<string, un
 
 // Defensive limit on a single in-memory projection. The viewer only supplies bounded windows.
 export const maxEvents = 3 * (pageSize + 1) + pageSize
+const liveNotice = 'SERIAL INPUT / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY'
 const notice = 'MOCK SERIAL / SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY'
 const severities = ['UNKNOWN', 'NORMAL', 'WATCH', 'WARNING', 'CRITICAL']
 const health = ['STARTUP', 'HEALTHY', 'DEGRADED', 'STALE', 'OFFLINE', 'RECOVERING']
@@ -82,8 +84,9 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
   if (Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('') !== checksum)
     throw Error('Invalid checksum')
   const {schema, stream, room, at_s: at, idempotency_key, synthetic, notice: label, kind, payload: p} = JSON.parse(body)
+  const operational = session.binding.environment === 'operational'
   if (schema !== 'fireguard.proposal.v1' || stream !== session.stream || !session.rooms.includes(room) ||
-      synthetic !== true || label !== notice || idempotency_key !== id || !Number.isFinite(at) || at < 0)
+      synthetic !== !operational || label !== (operational ? liveNotice : notice) || idempotency_key !== id || !Number.isFinite(at) || at < 0)
     throw Error('Unexpected event scope')
   if (kind === 'telemetry') {
     const f = p.fields

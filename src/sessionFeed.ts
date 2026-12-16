@@ -17,7 +17,7 @@ export function useFeed(db:Firestore, session:Session) {
   const [paging,setPaging] = useState('')
   const [pageError,setPageError] = useState(false)
   const [tails,setTails] = useState<Windows>({})
-  const base = 'environments/synthetic/streams/'+session.stream+'/sessions/'+session.binding.demo_id
+  const base = 'environments/'+session.binding.environment+'/streams/'+session.stream+'/sessions/'+session.binding.demo_id
   const events = collection(db,base+'/events')
 
   useEffect(()=>{

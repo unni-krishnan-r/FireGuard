@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Privileged provisioning sets all three claims. Clients cannot grant access.
+    match /environments/operational/streams/{stream}/sessions/{sid} {
+      function member() {
+        return database == '(default)' && request.auth != null
+          && request.auth.token.email_verified == true
+          && request.auth.token.firebase.sign_in_provider == 'password'
+          && request.auth.token.fireguard_reader == true
+          && request.auth.token.fireguard_stream == stream
+          && request.auth.token.fireguard_session == sid;
+      }
+      allow get: if member();
+      match /runtime/current { allow get: if member(); }
+      match /events/{event} {
+        allow get: if member();
+        allow list: if member() && request.query.limit <= 60;
+      }
+    }
+    // Default denial covers all client writes and all other scopes.
+  }
+}

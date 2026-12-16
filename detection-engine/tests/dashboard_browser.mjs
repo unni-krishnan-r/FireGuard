@@ -49,7 +49,8 @@ async function visible(...words) {
 
 async function capture(name) {
   await delay(400)
-  const path = 'detection-engine/docs/dashboard-l'
+  // Keep the approved Batch L evidence intact on subsequent regression runs.
+  const path = join(dirname(process.env.FG_TEST_DB),'screenshots')
   await mkdir(path,{recursive:true})
   const {data} = await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})
   await writeFile(join(path,name+'.png'),Buffer.from(data,'base64'))

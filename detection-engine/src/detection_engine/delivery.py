@@ -311,6 +311,8 @@ class Store:
         """At-least-once, oldest first. Retry on subsequent calls, never sleep here."""
         if self.background_active:
             raise RuntimeError("background delivery already owns dispatch")
+        if getattr(type(backend), "requires_worker", False) is True:
+            raise ValueError("operational delivery requires the background worker")
         now = time.time() if now is None else now
         if not (type(retries) is int and 0 <= retries <= 10 and type(budget) is int
                 and 1 <= budget <= 10000 and _time(delay) and 0 < delay <= 60

@@ -227,12 +227,12 @@ class Runtime:
                                            rate=rate, shutdown=shutdown)
         return self.delivery
 
-    def start_status(self):
+    def start_status(self, *, commission=None, emulator_budget=None):
         from .runtime_status import StatusPublisher
         self._ready()
         if self.publisher:
             raise ValueError("status already started")
-        self.publisher = StatusPublisher(self)
+        self.publisher = StatusPublisher(self, commission=commission, emulator_budget=emulator_budget)
         return self.publisher
 
     def _ready(self):
@@ -396,6 +396,8 @@ class Runtime:
         if self.cfg.continuity:
             storage = self.store.status()
             storage["sync_paused"] = self.delivery.paused if self.delivery else None
+            if self.delivery and self.delivery.priority_only and not self.delivery.paused:
+                storage["sync_paused"] = "priority_reserve"
             storage["sync_degraded"] |= bool(storage["sync_paused"])
             storage["persistence_failed"] = False
         return dict(notice=NOTICE, requested=self.cfg.mode,

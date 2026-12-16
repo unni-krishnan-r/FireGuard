@@ -112,15 +112,18 @@ class ContinuityStore(Store):
             "SELECT position FROM pending p WHERE deferred=? AND dead=0 AND priority=? "
             + guard + " ORDER BY position LIMIT ?", (deferred, lane, limit)).fetchall()
 
-    def promote(self):
+    def promote(self, *, transitions_only=False):
         c = self.counts()
         free = min(BATCH, self.limit - c["pending"] - c["dead"])
-        if self.sync_error or not c["deferred"] or free <= 0:
+        if (self.sync_error or not c["deferred"] or free <= 0
+                or transitions_only and not self.totals[1, 0, 0]):
             return 0
         moved = Counter()
         # Reserve one turn for telemetry under sustained transition pressure.
         serve_sample = self._telemetry_turn() and not self.totals[0, 0, 1]
         order = ((1, 1), (0, BATCH), (1, BATCH)) if serve_sample else ((0, BATCH), (1, BATCH))
+        if transitions_only:
+            order = ((0, BATCH),)
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             for lane, cap in order:
@@ -135,11 +138,38 @@ class ContinuityStore(Store):
             self.totals[0, 0, lane] += n
         return sum(moved.values())
 
-    def next_delivery(self, now):
+    def priority_delivery(self, now):
+        """Reserve mode only, with no request in flight. Keep transition fences intact."""
         if self.sync_error:
             return None
-        self.promote()
-        for lane in ((1, 0) if self._telemetry_turn() else (0, 1)):
+        if self.totals[1, 0, 0] and self.totals[0, 0, 1] and not self._candidates(0, 0, 1):
+            # If telemetry occupies all slots, exchange one unattempted sample
+            # with the oldest eligible transition without changing either identity.
+            counts = self.counts()
+            if counts["pending"] + counts["dead"] >= self.limit:
+                eligible = self._candidates(1, 0, 1)
+                sample = self.db.execute("SELECT position FROM pending WHERE deferred=0 "
+                                         "AND priority=1 AND dead=0 AND attempts=0 AND due=0 "
+                                         "ORDER BY position DESC LIMIT 1").fetchone()
+                if eligible and sample:
+                    with self.db:
+                        self.db.execute("UPDATE pending SET deferred=1 WHERE position=?", sample)
+                        self.db.execute("UPDATE pending SET deferred=0 WHERE position=?", eligible[0])
+                    self.totals[0, 0, 1] -= 1
+                    self.totals[1, 0, 1] += 1
+                    self.totals[1, 0, 0] -= 1
+                    self.totals[0, 0, 0] += 1
+        return self.next_delivery(now, transitions_only=True)
+
+    def next_delivery(self, now, *, transitions_only=False):
+        if self.sync_error:
+            return None
+        if transitions_only:
+            self.promote(transitions_only=True)
+        else:
+            self.promote()
+        lanes = (1, 0) if self._telemetry_turn() else (0, 1)
+        for lane in ((0,) if transitions_only else lanes):
             head = self._candidates(0, lane, 1)
             if head:
                 row = self.db.execute("SELECT id,body,checksum,attempts,due FROM pending "

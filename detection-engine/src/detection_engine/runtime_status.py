@@ -51,10 +51,22 @@ def adapter(binding):
 
 class StatusPublisher:
     """Owner calls poll after processing and on idle heartbeats. No durable status backlog."""
-    def __init__(self, runtime, *, factory=adapter):
+    def __init__(self, runtime, *, factory=adapter, commission=None, emulator_budget=None):
         binding = runtime.cfg.binding
-        if not binding or binding.environment != "synthetic":
-            raise ValueError("only bound synthetic status can leave this runtime")
+        if not binding:
+            raise ValueError("bound status required")
+        if emulator_budget is not None:
+            if binding.environment != "synthetic":
+                raise ValueError("operational override forbidden")
+            from .firestore_emulator import FirestoreEmulator
+            def factory(b):
+                return FirestoreEmulator(b.source, binding=b, budget=emulator_budget)
+        if binding.environment != "synthetic":
+            from .operational import Commission
+            if not isinstance(commission, Commission) or commission.binding != binding:
+                raise ValueError("operational status is disabled")
+            commission.validate()
+            factory = commission.status_writer
         self.rt = runtime
         self.owner = get_ident()
         self.next = 0
