@@ -1,0 +1,15 @@
+[
+  ["telemetry", "schema", "fireguard.proposal.v2", "version"],
+  ["telemetry", "room", "B1-F1-R1\n", "room"],
+  ["telemetry", "room", "B123456789-F1-R1", "room"],
+  ["telemetry", "payload.sequence", true, "sequence"],
+  ["telemetry", "payload.sequence", 4294967296, "sequence"],
+  ["telemetry", "payload.fields.mq2_adc.value", 4096, "ADC"],
+  ["telemetry", "payload.fields.mq2_adc.value", 1.5, "ADC"],
+  ["telemetry", "payload.fields.mq2_adc.quality", "unavailable", "quality"],
+  ["incident", "payload.room", "B2-F1-R1", "room mismatch"],
+  ["incident", "payload.at_s", 99, "time mismatch"],
+  ["incident", "payload.config_version", "other", "config mismatch"],
+  ["incident", "payload.incident_id", null, "incident ID"],
+  ["incident", "payload.action", "health", "incident action"]
+]

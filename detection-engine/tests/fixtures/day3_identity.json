@@ -1,0 +1,26 @@
+{
+  "event": {
+    "profile": "fg-review-1",
+    "lane": "lab",
+    "site": "site-a",
+    "gateway": "gw-a",
+    "node": "node-a",
+    "room": "B1-F1-R101",
+    "assignment": 3,
+    "session": "00000000000040008000000000000001",
+    "kind": "telemetry",
+    "coordinate": [0, 7],
+    "synthetic": true,
+    "at_s": 2.0,
+    "payload": {"mq2_adc": 4095, "flame_adc": 0},
+    "idempotency_key": "2221bf61842e4b68e80deadfbf9cb503efcbdd10a68b7dd3578a6a7e4217e3f6"
+  },
+  "changed": {"mq2_adc": 320, "flame_adc": 0},
+  "next_session": "00000000000040008000000000000002",
+  "transitions": [
+    {"incident_id": "case-a", "ordinal": 1, "action": "open"},
+    {"incident_id": "case-a", "ordinal": 2, "action": "escalate"},
+    {"incident_id": "case-a", "ordinal": 3, "action": "close"}
+  ],
+  "diagnostic": "FGDIAG1,SYNTHETIC,run01,7,25.0,55.0,320,1850"
+}
