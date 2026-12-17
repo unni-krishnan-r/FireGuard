@@ -5,6 +5,7 @@ dist/
 .env*
 secrets/
 credentials.*
+application_default_credentials.json
 *firebase-adminsdk*.json
 *service-account*.json
 *serviceAccount*.json
@@ -14,3 +15,11 @@ credentials.*
 *.pfx
 firebase-export-*/
 *.sqlite*
+
+# Private files at the repository root, including SQLite sidecars
+/private.db
+/private.db-wal
+/private.db-shm
+/private.db-journal
+/backup.zip
+/operator.json
