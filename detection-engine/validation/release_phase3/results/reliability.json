@@ -1,0 +1,94 @@
+{
+  "controls": {
+    "device_restart": {
+      "after_five": "UNKNOWN",
+      "learned_before": true
+    },
+    "invalid": {
+      "health": "DEGRADED",
+      "held_for": 100,
+      "peak": "CRITICAL"
+    },
+    "missing": {
+      "health": "DEGRADED",
+      "held_for": 100,
+      "peak": "CRITICAL"
+    },
+    "receiver_restart": {
+      "after_five": "UNKNOWN",
+      "ready_on_reopen": false
+    },
+    "steady": {
+      "after_five": "WARNING",
+      "learned_before": true
+    },
+    "unknown": {
+      "health": "DEGRADED",
+      "held_for": 100,
+      "peak": "CRITICAL"
+    }
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 5.0156,
+    "peak_mib": 53.41,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 6.989
+  },
+  "poll_interval_ms": {
+    "10": {
+      "completed": 89,
+      "initial": 141,
+      "per_second": 2.967
+    },
+    "50": {
+      "completed": 86,
+      "initial": 141,
+      "per_second": 2.867
+    },
+    "250": {
+      "completed": 60,
+      "initial": 141,
+      "per_second": 2.0
+    },
+    "1000": {
+      "completed": 30,
+      "initial": 141,
+      "per_second": 1.0
+    },
+    "2000": {
+      "completed": 15,
+      "initial": 141,
+      "per_second": 0.5
+    }
+  },
+  "sparse": {
+    "24": {
+      "active": 3,
+      "db_bytes": 1191936,
+      "dead": 0,
+      "deferred": 783,
+      "pending": 12,
+      "unresolved": 72
+    },
+    "72": {
+      "active": 3,
+      "db_bytes": 3416064,
+      "dead": 0,
+      "deferred": 2367,
+      "pending": 12,
+      "unresolved": 216
+    },
+    "168": {
+      "active": 3,
+      "db_bytes": 7868416,
+      "dead": 0,
+      "deferred": 5535,
+      "pending": 12,
+      "unresolved": 504
+    }
+  }
+}

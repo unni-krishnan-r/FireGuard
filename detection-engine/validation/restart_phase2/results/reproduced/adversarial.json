@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "elapsed_s": 1.3221,
+    "logical_cpus": 8,
+    "original_files_checked": 22,
+    "parent_cpu_s": 1.2812,
+    "parent_peak_mib": 53.59,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "synthetic": true
+  },
+  "probes": {
+    "active": {
+      "close": 3,
+      "closure_boot_seq": 303,
+      "closure_s": 606,
+      "consecutive_resets": 12,
+      "escalate": 3,
+      "model_fallbacks": 0,
+      "open": 3,
+      "rooms": 3
+    },
+    "allocation": {
+      "confirmed_first_sends": 17496,
+      "cut_patterns": 6561,
+      "delayed_unseen_token_accepted": "B",
+      "reused_under_atomic_model": 0,
+      "same_generation_reuse_can_advance": true
+    },
+    "baseline": {
+      "continuous": "WARNING",
+      "first_normal_boot_seq": 316,
+      "first_normal_s": 632,
+      "reset_same_suffix": "UNKNOWN"
+    },
+    "delayed": {
+      "legacy_old_one_reopened_after_80": true,
+      "lone_critical_arriving_behind_newer_normal_missed": true,
+      "old_ahead_accepted_before_new_epoch": true,
+      "old_rejected_after_epoch": true
+    },
+    "handshake": {
+      "gateway_regrant": true,
+      "stale_confirmation_rejected": true,
+      "unbuffered_handshake": [
+        {
+          "detect_after_s": 0,
+          "unconfirmed_samples": 0
+        },
+        {
+          "detect_after_s": 2,
+          "unconfirmed_samples": 1
+        },
+        {
+          "detect_after_s": 4,
+          "unconfirmed_samples": 2
+        },
+        {
+          "detect_after_s": 10,
+          "unconfirmed_samples": 5
+        },
+        {
+          "detect_after_s": null,
+          "unconfirmed_samples": 10
+        },
+        {
+          "detect_after_s": null,
+          "unconfirmed_samples": 15
+        }
+      ]
+    },
+    "malformed_and_clock": {
+      "all_missing": "degraded",
+      "equal_or_reversed_time_rejected": 2,
+      "invalid_sibling_critical": true,
+      "same_coordinate_corrected_body_ignored": true
+    },
+    "no_restart_parity": {
+      "equal_snapshots_and_advice": 4320,
+      "send_us": {
+        "legacy": {
+          "50": 105.8,
+          "95": 213.9,
+          "99": 370.9
+        },
+        "ordered": {
+          "50": 103.9,
+          "95": 207.2,
+          "99": 389.0
+        }
+      },
+      "ticks": 180
+    },
+    "protocol": {
+      "bytes": 52,
+      "example_line_bytes": 77,
+      "integrity_provided_by_codec": false,
+      "legacy_accepts_legacy": true,
+      "legacy_line_bytes": 35,
+      "legacy_refuses_new": true,
+      "line_refused": 17,
+      "radio_refused": 60
+    },
+    "rollover": {
+      "legacy_reboot_near_wrap": "rollover_gap",
+      "legacy_wrap": [
+        "accepted",
+        "accepted",
+        "ROLLOVER",
+        "accepted"
+      ],
+      "no_same_generation_zero": true,
+      "ordered_rotation": true,
+      "uptime_wrap_ok": true
+    }
+  }
+}

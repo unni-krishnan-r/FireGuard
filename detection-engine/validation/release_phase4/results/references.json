@@ -1,0 +1,255 @@
+{
+  "baseline_lifetime_s": 900,
+  "controls": {
+    "both": [
+      "UNKNOWN",
+      "UNKNOWN",
+      "WARNING",
+      "WARNING",
+      "WARNING"
+    ],
+    "device_restart": [
+      "UNKNOWN",
+      "UNKNOWN",
+      "WARNING",
+      "WARNING",
+      "WARNING"
+    ],
+    "receiver_restart": [
+      "UNKNOWN",
+      "UNKNOWN",
+      "WARNING",
+      "WARNING",
+      "WARNING"
+    ],
+    "steady": [
+      "UNKNOWN",
+      "UNKNOWN",
+      "WARNING",
+      "WARNING",
+      "WARNING"
+    ]
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 85.1719,
+    "peak_mib": 57.94,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 106.1095
+  },
+  "max_training_payload_bytes": 5969,
+  "per_arm": {
+    "412090_active": {
+      "cases": 50,
+      "prior_peak_held": 50,
+      "reference_matches": 50
+    },
+    "412090_both": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_deleted": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412090_earlier_head": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412090_edge": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_elapsed": {
+      "absolute_override": 50,
+      "cases": 50,
+      "expired": 50
+    },
+    "412090_format": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412090_full": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_invalid_sibling": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_node": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_offline": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_partial": {
+      "absolute_override": 50,
+      "cases": 50,
+      "immature_discarded": 50
+    },
+    "412090_pending": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_receiver": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_repeated": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412090_rollback": {
+      "absolute_override": 50,
+      "cases": 50,
+      "clock_rollback": 50
+    },
+    "412090_tamper": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412090_wall": {
+      "absolute_override": 50,
+      "cases": 50,
+      "expired": 50
+    },
+    "412091_active": {
+      "cases": 50,
+      "prior_peak_held": 50,
+      "reference_matches": 50
+    },
+    "412091_both": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_deleted": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412091_earlier_head": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412091_edge": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_elapsed": {
+      "absolute_override": 50,
+      "cases": 50,
+      "expired": 50
+    },
+    "412091_format": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412091_full": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_invalid_sibling": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_node": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_offline": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_partial": {
+      "absolute_override": 50,
+      "cases": 50,
+      "immature_discarded": 50
+    },
+    "412091_pending": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_receiver": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_repeated": {
+      "cases": 50,
+      "reference_matches": 50,
+      "warning_detected": 50
+    },
+    "412091_rollback": {
+      "absolute_override": 50,
+      "cases": 50,
+      "clock_rollback": 50
+    },
+    "412091_tamper": {
+      "absolute_override": 50,
+      "cases": 50,
+      "invalid": 50
+    },
+    "412091_wall": {
+      "absolute_override": 50,
+      "cases": 50,
+      "expired": 50
+    }
+  },
+  "reopen_ms": {
+    "50": 3.6997,
+    "95": 6.591,
+    "99": 7.0931
+  },
+  "reopens": 1900,
+  "seeds": [
+    412090,
+    412091
+  ],
+  "totals": {
+    "absolute_override": 800,
+    "cases": 1800,
+    "clock_rollback": 100,
+    "expired": 200,
+    "immature_discarded": 100,
+    "invalid": 400,
+    "prior_peak_held": 100,
+    "reference_matches": 1000,
+    "warning_detected": 900
+  },
+  "trials_per_seed_arm": 50,
+  "unique_histories": 1800,
+  "verified": 69077,
+  "verified_ms": {
+    "50": 0.8367,
+    "95": 1.6821,
+    "99": 2.5578
+  }
+}

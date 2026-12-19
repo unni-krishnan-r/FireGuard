@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 680" width="1060" height="680" role="img" font-family="Segoe UI,Arial,sans-serif"><title>Ordering and freshness are different guarantees</title><desc>Two separate experiments quantify prior-boot arrivals and the cost of waiting for a grant.</desc>
+<rect x="0" y="0" width="1060.000" height="680" fill="white"/>
+<text x="36" y="40" font-size="15" font-weight="700" text-anchor="start" fill="#007969">FIREGUARD     /     RESTART STUDY     /     SYNTHETIC ONLY</text>
+<text x="36" y="88" font-size="32" font-weight="700" text-anchor="start" fill="#142e47">Ordering and freshness are different guarantees</text>
+<text x="36" y="121" font-size="18" font-weight="400" text-anchor="start" fill="#445c73">Two separate experiments quantify prior-boot arrivals and the cost of waiting for a grant.</text>
+<text x="38" y="177" font-size="21" font-weight="700" text-anchor="start" fill="#142e47">Prior-boot arrivals accepted</text>
+<text x="38" y="207" font-size="16" font-weight="400" text-anchor="start" fill="#445c73">140,546 total arrivals across 480 traces</text>
+<text x="38" y="268" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">Current</text>
+<rect x="155" y="250" width="260.000" height="26" fill="#e8eff4"/>
+<rect x="155" y="250" width="260.000" height="26" fill="#b23b20"/>
+<text x="468" y="268" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">811</text>
+<text x="38" y="330" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">Ordered</text>
+<rect x="155" y="312" width="260.000" height="26" fill="#e8eff4"/>
+<rect x="155" y="312" width="46.165" height="26" fill="#956000"/>
+<text x="468" y="330" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">144</text>
+<text x="38" y="392" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">Ideal lease</text>
+<rect x="155" y="374" width="260.000" height="26" fill="#e8eff4"/>
+<rect x="155" y="374" width="0.000" height="26" fill="#956000"/>
+<text x="468" y="392" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">0</text>
+<text x="38" y="464" font-size="16" font-weight="400" text-anchor="start" fill="#142e47">The ordered gate accepted 144 previous-boot</text>
+<text x="38" y="490" font-size="16" font-weight="400" text-anchor="start" fill="#142e47">readings before it saw a newer epoch, including</text>
+<text x="38" y="516" font-size="16" font-weight="400" text-anchor="start" fill="#142e47">19 critical readings. The ideal lease receives an</text>
+<text x="38" y="542" font-size="16" font-weight="400" text-anchor="start" fill="#142e47">immediate trusted notification at each reset.</text>
+<rect x="503" y="150" width="1.000" height="406" fill="#e8eff4"/>
+<text x="539" y="177" font-size="21" font-weight="700" text-anchor="start" fill="#142e47">Unbuffered lease handshakes</text>
+<text x="539" y="207" font-size="16" font-weight="400" text-anchor="start" fill="#445c73">10,000 synthetic bursts per loss setting</text>
+<text x="539" y="243" font-size="15" font-weight="700" text-anchor="start" fill="#445c73">Loss per leg</text>
+<text x="1006" y="243" font-size="15" font-weight="700" text-anchor="end" fill="#445c73">Bursts missed</text>
+<text x="539" y="279" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">0%</text>
+<rect x="640" y="260" width="250.000" height="24" fill="#e8eff4"/>
+<rect x="640" y="260" width="0.000" height="24" fill="#245395"/>
+<text x="1006" y="279" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">0</text>
+<text x="539" y="332" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">10%</text>
+<rect x="640" y="313" width="250.000" height="24" fill="#e8eff4"/>
+<rect x="640" y="313" width="0.000" height="24" fill="#245395"/>
+<text x="1006" y="332" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">0</text>
+<text x="539" y="385" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">30%</text>
+<rect x="640" y="366" width="250.000" height="24" fill="#e8eff4"/>
+<rect x="640" y="366" width="0.350" height="24" fill="#245395"/>
+<text x="1006" y="385" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">14</text>
+<text x="539" y="438" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">50%</text>
+<rect x="640" y="419" width="250.000" height="24" fill="#e8eff4"/>
+<rect x="640" y="419" width="13.150" height="24" fill="#245395"/>
+<text x="1006" y="438" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">526</text>
+<text x="539" y="491" font-size="17" font-weight="400" text-anchor="start" fill="#142e47">80%</text>
+<rect x="640" y="472" width="250.000" height="24" fill="#e8eff4"/>
+<rect x="640" y="472" width="165.875" height="24" fill="#245395"/>
+<text x="1006" y="491" font-size="17" font-weight="700" text-anchor="end" fill="#142e47">6,635</text>
+<text x="539" y="544" font-size="16" font-weight="400" text-anchor="start" fill="#142e47">Each sample allows one two-leg attempt.</text>
+<rect x="38" y="581" width="984.000" height="1" fill="#e8eff4"/>
+<text x="38" y="615" font-size="16" font-weight="400" text-anchor="start" fill="#142e47">The left protocol comparison assumes immediate grants. The right model assumes independent losses and no buffering.</text>
+<text x="38" y="645" font-size="16" font-weight="400" text-anchor="start" fill="#445c73">These are controlled stress cases. They do not predict radio loss or field detection rates.</text>
+</svg>

@@ -1,0 +1,149 @@
+{
+  "anonymous": {
+    "anonymous_false_accept": 1140,
+    "anonymous_false_reject": 192,
+    "deliveries": 4320,
+    "ordered_mismatch": 0,
+    "schedules": 720
+  },
+  "blocks": [
+    {
+      "adjacent_across_reboot": 1024,
+      "daily_reservations": 43200,
+      "reboots": 1024,
+      "size": 1
+    },
+    {
+      "adjacent_across_reboot": 32,
+      "daily_reservations": 1350,
+      "reboots": 1024,
+      "size": 32
+    },
+    {
+      "adjacent_across_reboot": 4,
+      "daily_reservations": 169,
+      "reboots": 1024,
+      "size": 256
+    },
+    {
+      "adjacent_across_reboot": 1,
+      "daily_reservations": 43,
+      "reboots": 1024,
+      "size": 1024
+    }
+  ],
+  "envelope": {
+    "same_key_different_content_across_independent_trials": true
+  },
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "elapsed_s": 0.3093,
+    "logical_cpus": 8,
+    "original_files_checked": 22,
+    "parent_cpu_s": 0.3125,
+    "parent_peak_mib": 44.3,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "synthetic": true
+  },
+  "legacy": [
+    {
+      "accept_if_silent_14s": [
+        false,
+        false
+      ],
+      "gap_s": 2,
+      "observed": [
+        false,
+        false
+      ]
+    },
+    {
+      "accept_if_silent_14s": [
+        false,
+        false
+      ],
+      "gap_s": 6,
+      "observed": [
+        false,
+        false
+      ]
+    },
+    {
+      "accept_if_silent_14s": [
+        true,
+        true
+      ],
+      "gap_s": 14,
+      "observed": [
+        false,
+        false
+      ]
+    },
+    {
+      "accept_if_silent_14s": [
+        true,
+        true
+      ],
+      "gap_s": 22,
+      "observed": [
+        false,
+        false
+      ]
+    },
+    {
+      "accept_if_silent_14s": [
+        true,
+        true
+      ],
+      "gap_s": 600,
+      "observed": [
+        false,
+        false
+      ]
+    }
+  ],
+  "response": [
+    {
+      "analytical_miss_probability": 0,
+      "first": 10000,
+      "leg_loss": 0,
+      "mean_attempts": 1.0,
+      "missed": 0,
+      "trials": 10000
+    },
+    {
+      "analytical_miss_probability": 6.131066257800983e-08,
+      "first": 8098,
+      "leg_loss": 0.1,
+      "mean_attempts": 1.2337,
+      "missed": 0,
+      "trials": 10000
+    },
+    {
+      "analytical_miss_probability": 0.0011904242382761302,
+      "first": 5004,
+      "leg_loss": 0.3,
+      "mean_attempts": 2.0127,
+      "missed": 14,
+      "trials": 10000
+    },
+    {
+      "analytical_miss_probability": 0.056313514709472656,
+      "first": 2529,
+      "leg_loss": 0.5,
+      "mean_attempts": 3.7416,
+      "missed": 526,
+      "trials": 10000
+    },
+    {
+      "analytical_miss_probability": 0.6648326359915008,
+      "first": 389,
+      "leg_loss": 0.8,
+      "mean_attempts": 8.385,
+      "missed": 6635,
+      "trials": 10000
+    }
+  ],
+  "response_seed": 4187
+}

@@ -1,0 +1,56 @@
+{
+  "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+  "node": "v24.13.0",
+  "build_s": 6.649,
+  "sizes": {
+    "assets/index-CIhrHpfq.js": {
+      "bytes": 776160,
+      "gzip": 233438
+    },
+    "assets/Emulator-I-xZ9vo1.js": {
+      "bytes": 561745,
+      "gzip": 171434
+    },
+    "assets/index-C5nLEuA_.css": {
+      "bytes": 28092,
+      "gzip": 7203
+    },
+    "index.html": {
+      "bytes": 451,
+      "gzip": 288
+    }
+  },
+  "status": {
+    "34999": "Current",
+    "35000": "Expired",
+    "35001": "Expired",
+    "-2001": "Unavailable",
+    "-2000": "Current"
+  },
+  "staleAfterExpiry": "Expired",
+  "afterWallRollback": "Current",
+  "backfill": "Receiving",
+  "projection_243_ms": {
+    "n": 2000,
+    "p50": 0.0136,
+    "p95": 0.0368,
+    "p99": 0.0576,
+    "max": 2.6166
+  },
+  "browser": "HeadlessChrome/158.0.0.0",
+  "viewport": [
+    1418,
+    806
+  ],
+  "first_heading_ms": 400.0999999977648,
+  "fcp_ms": 544,
+  "switch_two_frames_ms": {
+    "n": 40,
+    "p50": 33.35,
+    "p95": 49.61,
+    "p99": 49.983,
+    "max": 50.1
+  },
+  "node_max_rss_kib": 701356,
+  "elapsed_s": 10.002
+}

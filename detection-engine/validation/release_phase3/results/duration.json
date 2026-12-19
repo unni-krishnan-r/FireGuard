@@ -1,0 +1,155 @@
+{
+  "cadence_s": 2,
+  "environment": {
+    "cores": 8,
+    "cpu_s": 154.8594,
+    "peak_mib": 47.38,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 164.1848
+  },
+  "hours": {
+    "24": {
+      "active": 0,
+      "counts": {
+        "close": 72,
+        "generation_changes": 9,
+        "health": 294,
+        "hot": 216,
+        "missing_held": 72,
+        "open": 72,
+        "other_envelopes": 621,
+        "state": 18,
+        "verified": 129600
+      },
+      "lat_us": {
+        "0.5": 124.7,
+        "0.95": 308.1,
+        "0.99": 583.8
+      },
+      "peak_mib": 47.25,
+      "projections": {
+        "1": {
+          "delivered": 17384,
+          "marker": 1,
+          "max_backlog": 112837,
+          "max_daily": 18000,
+          "offline": 130221,
+          "priority": 286,
+          "regular": 112551,
+          "status": 615,
+          "status_blocked": 3689,
+          "today": 0
+        },
+        "30": {
+          "delivered": 4932,
+          "marker": 1,
+          "max_backlog": 1240,
+          "max_daily": 9237,
+          "offline": 4941,
+          "priority": 0,
+          "regular": 9,
+          "status": 4304,
+          "today": 0
+        }
+      },
+      "timed": 1281
+    },
+    "72": {
+      "active": 0,
+      "counts": {
+        "close": 216,
+        "generation_changes": 33,
+        "health": 886,
+        "hot": 648,
+        "missing_held": 216,
+        "open": 216,
+        "other_envelopes": 1877,
+        "state": 58,
+        "verified": 388800
+      },
+      "lat_us": {
+        "0.5": 114.9,
+        "0.95": 258.0,
+        "0.99": 418.6
+      },
+      "peak_mib": 47.25,
+      "projections": {
+        "1": {
+          "delivered": 52604,
+          "marker": 1,
+          "max_backlog": 338073,
+          "max_daily": 18000,
+          "offline": 390677,
+          "priority": 467,
+          "regular": 337606,
+          "status": 1395,
+          "status_blocked": 11517,
+          "today": 0
+        },
+        "30": {
+          "delivered": 14828,
+          "marker": 1,
+          "max_backlog": 1240,
+          "max_daily": 9252,
+          "offline": 14837,
+          "priority": 0,
+          "regular": 9,
+          "status": 12912,
+          "today": 0
+        }
+      },
+      "timed": 3849
+    },
+    "168": {
+      "active": 0,
+      "counts": {
+        "close": 504,
+        "generation_changes": 81,
+        "health": 2070,
+        "hot": 1512,
+        "missing_held": 504,
+        "open": 504,
+        "other_envelopes": 4389,
+        "state": 138,
+        "verified": 907200
+      },
+      "lat_us": {
+        "0.5": 134.6,
+        "0.95": 343.9,
+        "0.99": 615.3
+      },
+      "peak_mib": 47.25,
+      "projections": {
+        "1": {
+          "delivered": 123044,
+          "marker": 1,
+          "max_backlog": 788545,
+          "max_daily": 18000,
+          "offline": 911589,
+          "priority": 467,
+          "regular": 788078,
+          "status": 2955,
+          "status_blocked": 27173,
+          "today": 0
+        },
+        "30": {
+          "delivered": 34620,
+          "marker": 1,
+          "max_backlog": 1240,
+          "max_daily": 9252,
+          "offline": 34629,
+          "priority": 0,
+          "regular": 9,
+          "status": 30128,
+          "today": 0
+        }
+      },
+      "timed": 8982
+    }
+  },
+  "methodology": "Gate+Monitor, no SQL. Separate queue/attempt projections, perfect ACKs.",
+  "simultaneous_boot_interval_h": 6
+}

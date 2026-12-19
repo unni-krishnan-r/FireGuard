@@ -16,7 +16,7 @@ ROOMS = ("B1-F1-R101", "B1-F1-R102")
 def serial_chunks(port: str, baud: int = 115200, timeout: float = 1.0,
                   retries: int = 3, delay: float = 0.5,
                   opener: Callable = serial.Serial, *, heartbeat: bool = False,
-                  status: Callable | None = None) -> Iterator[bytes | None]:
+                  status: Callable | None = None, outbound=None) -> Iterator[bytes | None]:
     """Finite lifetime retry budget. Close generator when stopping early."""
     if not port or baud <= 0 or timeout <= 0 or delay < 0 or retries < 0:
         raise ValueError("invalid serial configuration")
@@ -26,13 +26,15 @@ def serial_chunks(port: str, baud: int = 115200, timeout: float = 1.0,
         reason = "closed"
         opened = False
         try:
-            with opener(port=port, baudrate=baud, timeout=timeout) as device:
+            options = {"write_timeout": .25} if outbound else {}
+            with opener(port=port, baudrate=baud, timeout=timeout, **options) as device:
                 opened = True
                 if status:
                     status("connected")
                 while device.is_open:
                     started = time.monotonic()
-                    chunk = device.read(256)
+                    size = min(256, max(1, device.in_waiting)) if outbound else 256
+                    chunk = device.read(size)
                     if not chunk:
                         # Some injected drivers return empty reads immediately.
                         # Avoid a spin without double-waiting after a blocking read.
@@ -41,6 +43,10 @@ def serial_chunks(port: str, baud: int = 115200, timeout: float = 1.0,
                             time.sleep(remaining)
                     if chunk or heartbeat:  # b'' means timeout, not an end of line
                         yield chunk
+                        if outbound:
+                            for wire in outbound():
+                                if device.write(wire) != len(wire):
+                                    raise OSError("incomplete challenge")
         except PermissionError:
             reason = "permission_denied"
         except OSError:  # includes pyserial SerialException

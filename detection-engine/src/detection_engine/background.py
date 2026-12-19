@@ -1,4 +1,5 @@
-"""Single outstanding delivery. No connection or runtime object enters the worker."""
+"""One SDK call at a time. No SQLite connection or runtime object enters the worker."""
+from collections import deque
 import json
 import logging
 import math
@@ -8,29 +9,51 @@ from threading import Event, Thread, get_ident
 import time
 
 from .delivery import Ack, encode
+from .outbox_v2 import PREFETCH
 
 LOG = logging.getLogger("fireguard")
 
 
-def _worker(factory, requests, results, stop):
+HOLDS = {"unavailable", "deadline", "quota", "permission", "service",
+         "configuration", "adapter_error", "daily_budget", "budget_storage",
+         "budget_clock", "budget_boundary", "priority_reserve"}
+
+
+def _worker(factory, requests, results, stop, interval):
     adapter = None
+    earliest = 0.
     try:
         while not stop.is_set():
             try:
-                body = requests.get(timeout=0.05)
+                batch = requests.get(timeout=0.05)
             except Empty:
                 continue
-            if stop.is_set():
-                break
-            try:
-                if adapter is None:
-                    adapter = factory()
-                ack = adapter.send(json.loads(body))
-                status = getattr(adapter, "status", "response")
-            except Exception:
-                # The receiver may have committed before the connection failed.
-                ack, status = None, "adapter_error"
-            results.put_nowait((ack, status))
+            for i, (key, body) in enumerate(batch):
+                while (wait := earliest - time.monotonic()) > 0:
+                    if stop.wait(min(wait, 1.)):
+                        return
+                if stop.is_set():
+                    return
+                try:
+                    if adapter is None:
+                        adapter = factory()
+                    if stop.is_set():
+                        return
+                    message = json.loads(body)
+                    earliest = time.monotonic() + interval
+                    ack = adapter.send(message)
+                    status = getattr(adapter, "status", "response")
+                    if type(status) is not str:
+                        status = "adapter_error"
+                except Exception:
+                    ack, status = None, "adapter_error"
+                # Never chain through an ambiguous, failed or mismatched ACK.
+                last = (i+1 == len(batch) or status in HOLDS or
+                        not isinstance(ack, Ack) or type(ack.key) is not str or ack.key != key or
+                        ack.accepted is not True or type(ack.retryable) is not bool)
+                results.put_nowait((ack, status, last))
+                if last:
+                    break
     finally:
         if adapter is not None and hasattr(adapter, "close"):
             adapter.close()
@@ -49,16 +72,30 @@ class BackgroundDelivery:
         self.store = store
         self.owner = get_ident()
         self.remaining, self.rate, self.shutdown = budget, rate, shutdown
-        self.next_start = 0
-        self.pending = self.paused = None
+        self.started = time.monotonic()
+        self.completed = 0
+        self.window = min(PREFETCH, math.ceil(rate)) if store.version == 2 else 1
+        self._pending = deque()
+        self.paused = None
         self.priority_only = False
         self.closed = False
-        self.requests, self.results = Queue(1), Queue(1)
+        self.requests, self.results = Queue(1), Queue(self.window)
         self.stop = Event()
         self.thread = Thread(target=_worker, daemon=True, name="outbox-sdk",
-                             args=(factory, self.requests, self.results, self.stop))
+                             args=(factory, self.requests, self.results, self.stop, 1/rate))
         self.thread.start()
         store.background_active = True
+
+    @property
+    def pending(self):
+        return self._pending[0] if self._pending else None
+
+    def progress(self):
+        elapsed = time.monotonic() - self.started
+        return dict(limit_per_s=self.rate, reserved_rows=len(self._pending),
+                    worker_allowance=self.remaining, priority_only=self.priority_only,
+                    paused=self.paused, acknowledged=self.completed,
+                    mean_ack_s=round(self.completed / elapsed, 3) if elapsed > 0 else 0.)
 
     def _owner(self):
         if get_ident() != self.owner or self.closed:
@@ -72,31 +109,36 @@ class BackgroundDelivery:
     def resume(self):
         """Retry a suspended service after operator review. Never replenish budget."""
         self._owner()
+        if getattr(self.store, "sync_error", False):
+            raise RuntimeError("verified checkpoint reopen required")
         if self.remaining:
             self.paused = None
             self.priority_only = False
 
     def _collect(self):
-        if self.pending is None:
-            return
-        try:
-            ack, status = self.results.get_nowait()
-        except Empty:
-            return
-        row = self.pending
-        self.pending = None
-        if status == "priority_reserve" and self.store.version == 2:
-            self.priority_only = True
-            self.store.stats[status] += 1
-            return
-        if status in ("unavailable", "deadline", "quota", "permission", "service",
-                      "configuration", "adapter_error", "daily_budget", "budget_storage",
-                      "budget_clock", "budget_boundary", "priority_reserve"):
-            # Stop a prolonged outage from exhausting the ordinary retry counter.
-            # No ACK is applied. A later resume sends exactly the same head.
-            self._pause(status)
-            return
-        self.store.complete_delivery(row, ack, time.time())
+        while self._pending:
+            try:
+                ack, status, last = self.results.get_nowait()
+            except Empty:
+                return
+            row = self._pending.popleft()
+            if last:
+                # Release unsent lookahead only. No shared ledger charge is refunded.
+                self.remaining += len(self._pending)
+                self._pending.clear()
+            if self.store.version == 2:
+                self.store.stats["attempts"] += 1
+                if row[3]:
+                    self.store.stats["retries"] += 1
+            if status == "priority_reserve" and self.store.version == 2:
+                self.priority_only = True
+                self.store.stats[status] += 1
+                return
+            if status in HOLDS:
+                self._pause(status)
+                return
+            accepted, _ = self.store.complete_delivery(row, ack, time.time())
+            self.completed += int(accepted)
 
     def poll(self):
         self._owner()
@@ -110,25 +152,29 @@ class BackgroundDelivery:
     def _storage_fault(self):
         if self.store.version != 2:
             raise
+        self.stop.set()
         self.store.sync_failure()
         self._pause("sync_storage_error")
 
     def _poll(self):
+        if getattr(self.store, "sync_error", False):
+            return
         self._collect()
         if self.pending or self.paused:
             return
         if not self.remaining:
             self._pause("budget_exhausted")
             return
-        if time.monotonic() < self.next_start:
-            return
-        row = (self.store.priority_delivery(time.time()) if self.priority_only
-               else self.store.next_delivery(time.time()))
-        if row:
-            self.pending = row
-            self.remaining -= 1
-            self.next_start = time.monotonic() + 1 / self.rate
-            self.requests.put_nowait(row[1])
+        if self.store.version == 2:
+            rows = self.store.dispatch_batch(time.time(), min(self.window, self.remaining),
+                                             self.priority_only)
+        else:
+            row = self.store.next_delivery(time.time())
+            rows = (row,) if row else ()
+        if rows:
+            self._pending.extend(rows)
+            self.remaining -= len(rows)
+            self.requests.put_nowait(tuple((row[0], row[1]) for row in rows))
 
     def close(self):
         if self.closed:
@@ -137,7 +183,7 @@ class BackgroundDelivery:
         self.stop.set()
         self.thread.join(timeout=self.shutdown)
         try:
-            if not self.store.failed:
+            if not self.store.failed and not getattr(self.store, "sync_error", False):
                 try:
                     self._collect()
                 except (sqlite3.Error, ValueError):

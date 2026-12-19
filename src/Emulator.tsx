@@ -7,7 +7,7 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { MetricTiles, Telemetry } from './dashboard'
 import { formatReading } from './monitoring'
 import { Button } from './ui'
-import { sessions as demos, validRegistry, statusState, freshness } from './receipts'
+import { sessions as demos, validRegistry, statusState, statusClock, freshness } from './receipts'
 import type { Session, Transition, Reading } from './receipts'
 import { useFeed } from './sessionFeed'
 
@@ -92,13 +92,15 @@ export default function Emulator({brand}: {brand: ReactNode}) {
 const value = (n?: number | null, unit = '') => formatReading(n, v => v + unit)
 const actions: Record<string,string> = {open:'Opened', escalate:'Escalated', close:'Closed'}
 
+const pageTime = statusClock()
+
 function Overview({session}: {session: Session}) {
   const {view, status, report, history, pageError} = useFeed(viewer!.db,session)
   const [selected, select] = useState(session.rooms[0])
   const [period, setPeriod] = useState(30)
-  const [now, tick] = useState(Date.now)
+  const [now, tick] = useState(pageTime)
   useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 1000)
+    const timer = setInterval(() => tick(pageTime()), 1000)
     return () => clearInterval(timer)
   }, [])
   const focus = view?.rooms.find(r => r.id === selected)
@@ -146,11 +148,13 @@ function Overview({session}: {session: Session}) {
         <tbody>{view.rooms.map(({id,last,state}) => {
           const fresh = freshness(last?.at,view.advanced[id],now,connected,view.initial)
           const level = state?.severity
-          const tone = level === 'CRITICAL' ? 'critical' : level === 'WARNING' || level === 'WATCH' ? 'warning' : level === 'NORMAL' && fresh === 'Receiving' ? 'normal' : 'insufficient'
+          const reliable = fresh === 'Receiving' && current?.acquisition === 'healthy' &&
+            current.detection === 'healthy' && state?.health === 'HEALTHY' && !state?.caution
+          const tone = level === 'CRITICAL' ? 'critical' : level === 'WARNING' || level === 'WATCH' ? 'warning' : level === 'NORMAL' && reliable ? 'normal' : 'insufficient'
           return <tr key={id}><td><button className="font-semibold" onClick={() => select(id)}>{id}</button> <small className="muted">{binding.nodes[id]}</small></td>
             <td>{value(last?.temp,' °C')}</td><td>{value(last?.humidity,' %')}</td><td>{value(last?.mq2)}</td><td>{value(last?.optical)}</td>
             <td><span className={'status status-'+tone}>{level ?? 'Unavailable'}</span></td>
-            <td>{state?.health ?? 'Unavailable'}</td><td className={fresh === 'Stale' ? 'text-alert':''}>{fresh}</td><td>{value(last?.at,' s')}</td>
+            <td>{state?.health ?? 'Unavailable'}{state?.caution && <small className="block text-alert">{state.caution}</small>}</td><td className={fresh === 'Stale' ? 'text-alert':''}>{fresh}</td><td>{value(last?.at,' s')}</td>
           </tr>
         })}</tbody></table></div>
     </section>

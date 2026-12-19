@@ -1,0 +1,23 @@
+{
+  "scope": "Offline synthetic Arduino builds, no upload. Transcribed from compiler and digest output.",
+  "cli": "1.5.1",
+  "core": "3.3.0",
+  "fqbn": "esp32:esp32:esp32",
+  "host": "Clang C++17 -fsyntax-only with static assertions passed",
+  "warning": "legacy touch driver diagnostic from core",
+  "exit": 0,
+  "Room1": {
+    "seconds": 86.0284833,
+    "flash_bytes": 923151,
+    "static_ram_bytes": 43636,
+    "source_and_copy_sha256": "3353d194540f7fc393e4d4e668d44963a9cef96e389f86f75dc2581cacb075b1",
+    "bin_sha256": "c30de41bb891ebad0633a973ab16b555dcd058cb1e54229ecd3e00e8517285ce"
+  },
+  "MainUnit": {
+    "seconds": 83.2638135,
+    "flash_bytes": 908779,
+    "static_ram_bytes": 43564,
+    "source_and_copy_sha256": "0fd58ed6ea3d301d4cdeaf6d19c40d20e5677a9a811f23ace78e964404da8521",
+    "bin_sha256": "74fcb63ddbb18ee6e54db29be1b1c0cf53ecfdd2d12fcf3c0dd95f5907eb3331"
+  }
+}

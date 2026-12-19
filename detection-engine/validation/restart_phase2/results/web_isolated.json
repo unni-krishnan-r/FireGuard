@@ -1,0 +1,58 @@
+{
+  "pip": {
+    "exit": 0,
+    "wall_s": 0.539,
+    "counts": [],
+    "loopback_checks": 0,
+    "ports_released": false
+  },
+  "npm": {
+    "exit": 0,
+    "wall_s": 1.021,
+    "counts": [],
+    "loopback_checks": 0,
+    "ports_released": false
+  },
+  "node": {
+    "exit": 0,
+    "wall_s": 0.222,
+    "counts": [
+      "# pass 16",
+      "# fail 0",
+      "# skipped 0"
+    ],
+    "loopback_checks": 0,
+    "ports_released": false
+  },
+  "typescript": {
+    "exit": 0,
+    "wall_s": 2.275,
+    "counts": [],
+    "loopback_checks": 0,
+    "ports_released": false
+  },
+  "vite": {
+    "exit": 0,
+    "wall_s": 23.618,
+    "counts": [],
+    "loopback_checks": 0,
+    "ports_released": false
+  },
+  "operational-rules": {
+    "exit": 0,
+    "wall_s": 6.994,
+    "counts": [],
+    "loopback_checks": 2,
+    "ports_released": true
+  },
+  "dashboard": {
+    "exit": 1,
+    "wall_s": 16.953,
+    "counts": [
+      "11 passed",
+      "2 passed"
+    ],
+    "loopback_checks": 1,
+    "ports_released": false
+  }
+}

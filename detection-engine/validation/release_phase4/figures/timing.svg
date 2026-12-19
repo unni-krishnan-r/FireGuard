@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 382" role="img">
+<title>Unseen restart before receipt</title><desc>Percent of timely hidden races at each witness. q7 follows a historical close at q6.</desc>
+<rect width="100%" height="100%" fill="#f6f7fa"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#162e46">
+<text x="30" y="40" font-size="25" font-weight="650">Unseen restart before receipt</text>
+<text x="30" y="68" font-size="16" font-weight="400">Percent of timely hidden races at each witness. q7 follows a historical close at q6.</text>
+<rect x="240" y="87" width="18" height="14" fill="#476b94"/>
+<text x="266" y="100" font-size="15" font-weight="650">Closed by receipt</text>
+<rect x="530" y="87" width="18" height="14" fill="#08796a"/>
+<text x="556" y="100" font-size="15" font-weight="650">Later critical gets new ID</text>
+<text x="30" y="149" font-size="16" font-weight="650">q5   (n = 80,755)</text>
+<rect x="240" y="122" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="122" width="0.000" height="19" fill="#476b94"/>
+<text x="751" y="137" font-size="15" font-weight="400">0%</text>
+<rect x="240" y="146" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="146" width="0.000" height="19" fill="#08796a"/>
+<text x="751" y="161" font-size="15" font-weight="400">0%</text>
+<text x="30" y="223" font-size="16" font-weight="650">q6   (n = 8,070)</text>
+<rect x="240" y="196" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="196" width="500.000" height="19" fill="#476b94"/>
+<text x="751" y="211" font-size="15" font-weight="400">100%</text>
+<rect x="240" y="220" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="220" width="0.000" height="19" fill="#08796a"/>
+<text x="751" y="235" font-size="15" font-weight="400">0%</text>
+<text x="30" y="297" font-size="16" font-weight="650">q7   (n = 8,065)</text>
+<rect x="240" y="270" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="270" width="500.000" height="19" fill="#476b94"/>
+<text x="751" y="285" font-size="15" font-weight="400">100%</text>
+<rect x="240" y="294" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="294" width="500.000" height="19" fill="#08796a"/>
+<text x="751" y="309" font-size="15" font-weight="400">100%</text>
+</g></svg>

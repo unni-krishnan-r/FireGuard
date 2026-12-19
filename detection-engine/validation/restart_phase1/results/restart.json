@@ -1,0 +1,112 @@
+{
+  "critical_samples": 10,
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "logical_cpus": 8,
+    "model_sha256": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "os": "Windows-11-10.0.26300-SP0",
+    "parent_cpu_s": 1.2344,
+    "parent_peak_mib": 40.54,
+    "psutil": "7.2.2",
+    "python": "3.13.14",
+    "ram_mib": 32305,
+    "synthetic": true,
+    "wall_s": 1.3178
+  },
+  "largest_ignored": 65,
+  "miss_count": 56,
+  "missed_heads": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65
+  ],
+  "reopen_checks": [
+    {
+      "first_accepted": 10,
+      "first_critical": 10,
+      "head": 9,
+      "ignored": 9
+    },
+    {
+      "first_accepted": 11,
+      "first_critical": null,
+      "head": 10,
+      "ignored": 10
+    },
+    {
+      "first_accepted": 65,
+      "first_critical": null,
+      "head": 64,
+      "ignored": 64
+    },
+    {
+      "first_accepted": 66,
+      "first_critical": null,
+      "head": 65,
+      "ignored": 65
+    },
+    {
+      "first_accepted": 1,
+      "first_critical": 1,
+      "head": 66,
+      "ignored": 0
+    }
+  ],
+  "tested_heads": [
+    1,
+    130
+  ]
+}

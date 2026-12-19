@@ -1,0 +1,44 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 2.4531,
+    "peak_mib": 51.54,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 2.572
+  },
+  "matched_counts": 11,
+  "phase1_overlap": {
+    "advancing_current_critical": 15234,
+    "ordered_retired": 144,
+    "ordered_retired_critical": 19,
+    "still_latest_critical": 15012
+  },
+  "predicted": {
+    "arrivals": 1052784,
+    "challenge_lost": 57402,
+    "corrupted": 11779,
+    "critical_arrivals": 161337,
+    "no_longer_latest": 16891,
+    "pending": 733810,
+    "proof_lost": 50523,
+    "replayed_proof": 124127,
+    "retired": 141070,
+    "verified": 608994,
+    "verified_critical": 93362
+  },
+  "reproduction": {
+    "adversarial": true,
+    "burst.svg": true,
+    "comparison": true,
+    "controls": true,
+    "link": true,
+    "properties": true,
+    "recovery": true,
+    "restart": true,
+    "sweep": true,
+    "tradeoffs.svg": true
+  }
+}

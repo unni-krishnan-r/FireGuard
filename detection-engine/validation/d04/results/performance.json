@@ -1,0 +1,279 @@
+{
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "logical_cpus": 8,
+    "model_sha256": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "os": "Windows-11-10.0.26300-SP0",
+    "parent_cpu_s": 57.0938,
+    "parent_peak_mib": 53.02,
+    "psutil": "7.2.2",
+    "python": "3.13.14",
+    "ram_mib": 32305,
+    "synthetic": true,
+    "wall_s": 81.9188
+  },
+  "profiles": {
+    "bound": {
+      "before_close_bytes": 23965512,
+      "calls_per_s": 960.38,
+      "closed_bytes": 19836928,
+      "counters": {
+        "accepted": 16200,
+        "close": 36,
+        "commits": 16200,
+        "envelopes": 16350,
+        "health_HEALTHY": 3,
+        "inferences": 16200,
+        "inputs": 16200,
+        "open": 36,
+        "processed": 16200,
+        "review_snapshots": 396,
+        "state": 3,
+        "transitions": 75
+      },
+      "cpu_pct_one_core": 75.68,
+      "cpu_s": 12.7656,
+      "drain_s": 18.7029,
+      "drained_closed_bytes": 19836928,
+      "growth": [
+        {
+          "bytes": 7421648,
+          "dead": 0,
+          "deferred": 2474,
+          "pending": 256,
+          "sim_min": 30
+        },
+        {
+          "bytes": 10768152,
+          "dead": 0,
+          "deferred": 5198,
+          "pending": 256,
+          "sim_min": 60
+        },
+        {
+          "bytes": 14094152,
+          "dead": 0,
+          "deferred": 7922,
+          "pending": 256,
+          "sim_min": 90
+        },
+        {
+          "bytes": 17321800,
+          "dead": 0,
+          "deferred": 10646,
+          "pending": 256,
+          "sim_min": 120
+        },
+        {
+          "bytes": 20647752,
+          "dead": 0,
+          "deferred": 13370,
+          "pending": 256,
+          "sim_min": 150
+        },
+        {
+          "bytes": 23965512,
+          "dead": 0,
+          "deferred": 16094,
+          "pending": 256,
+          "sim_min": 180
+        }
+      ],
+      "heartbeat_ms": {
+        "n": 0
+      },
+      "mock_acks_per_s": 874.2,
+      "process_ms": {
+        "maximum": 15.6406,
+        "n": 16200,
+        "p50": 0.8299,
+        "p95": 1.54872,
+        "p99": 3.96882
+      },
+      "process_peak_mib": 47.42,
+      "projection": {
+        "adapter_marker_gets_if_all_successful": 721,
+        "drain_floor_at_3_per_s": 5449.7,
+        "events": 16350,
+        "local_headroom": 929,
+        "marker": 1,
+        "status": 720,
+        "viewer_updates": 17071,
+        "with_extra_incident_listener": 17143,
+        "writes": 17071
+      },
+      "receipts": {
+        "health": 3,
+        "incident": 72,
+        "severity": 75,
+        "telemetry": 16200
+      },
+      "reopen_s": 0.8333,
+      "wall_s": 16.8683
+    },
+    "hybrid": {
+      "calls_per_s": 4971.41,
+      "counters": {
+        "accepted": 16200,
+        "close": 36,
+        "health_HEALTHY": 3,
+        "inferences": 16200,
+        "inputs": 16200,
+        "open": 36,
+        "processed": 16200,
+        "review_snapshots": 396,
+        "state": 3,
+        "transitions": 75
+      },
+      "cpu_pct_one_core": 98.3,
+      "cpu_s": 3.2031,
+      "heartbeat_ms": {
+        "n": 0
+      },
+      "process_ms": {
+        "maximum": 2.4105,
+        "n": 16200,
+        "p50": 0.1509,
+        "p95": 0.2981,
+        "p99": 0.4371
+      },
+      "process_peak_mib": 46.8,
+      "wall_s": 3.2586
+    },
+    "loss": {
+      "before_close_bytes": 24428432,
+      "calls_per_s": 974.96,
+      "closed_bytes": 20238336,
+      "counters": {
+        "accepted": 15120,
+        "close": 36,
+        "commits": 15390,
+        "envelopes": 16602,
+        "health": 282,
+        "health_HEALTHY": 273,
+        "health_RECOVERING": 270,
+        "health_STALE": 270,
+        "inferences": 15120,
+        "inputs": 16200,
+        "open": 36,
+        "processed": 15120,
+        "review_snapshots": 396,
+        "state": 525,
+        "transitions": 879
+      },
+      "cpu_pct_one_core": 71.0,
+      "cpu_s": 11.7969,
+      "drain_s": 21.7627,
+      "drained_closed_bytes": 20238336,
+      "growth": [
+        {
+          "bytes": 7601944,
+          "dead": 0,
+          "deferred": 2516,
+          "pending": 256,
+          "sim_min": 30
+        },
+        {
+          "bytes": 10952472,
+          "dead": 0,
+          "deferred": 5282,
+          "pending": 256,
+          "sim_min": 60
+        },
+        {
+          "bytes": 14311240,
+          "dead": 0,
+          "deferred": 8048,
+          "pending": 256,
+          "sim_min": 90
+        },
+        {
+          "bytes": 17678152,
+          "dead": 0,
+          "deferred": 10814,
+          "pending": 256,
+          "sim_min": 120
+        },
+        {
+          "bytes": 21073808,
+          "dead": 0,
+          "deferred": 13580,
+          "pending": 256,
+          "sim_min": 150
+        },
+        {
+          "bytes": 24428432,
+          "dead": 0,
+          "deferred": 16346,
+          "pending": 256,
+          "sim_min": 180
+        }
+      ],
+      "heartbeat_ms": {
+        "maximum": 15.1596,
+        "n": 1080,
+        "p50": 0.0084,
+        "p95": 0.99645,
+        "p99": 1.72858
+      },
+      "mock_acks_per_s": 762.87,
+      "process_ms": {
+        "maximum": 179.481,
+        "n": 15120,
+        "p50": 0.811,
+        "p95": 1.73381,
+        "p99": 5.67926
+      },
+      "process_peak_mib": 52.31,
+      "projection": {
+        "adapter_marker_gets_if_all_successful": 721,
+        "drain_floor_at_3_per_s": 5533.7,
+        "events": 16602,
+        "local_headroom": 677,
+        "marker": 1,
+        "status": 720,
+        "viewer_updates": 17323,
+        "with_extra_incident_listener": 17395,
+        "writes": 17323
+      },
+      "receipts": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 15120
+      },
+      "reopen_s": 0.9144,
+      "wall_s": 16.6161
+    },
+    "rule": {
+      "calls_per_s": 5852.48,
+      "counters": {
+        "accepted": 16200,
+        "close": 36,
+        "health_HEALTHY": 3,
+        "inputs": 16200,
+        "open": 36,
+        "processed": 16200,
+        "review_snapshots": 396,
+        "state": 3,
+        "transitions": 75
+      },
+      "cpu_pct_one_core": 95.96,
+      "cpu_s": 2.6562,
+      "heartbeat_ms": {
+        "n": 0
+      },
+      "process_ms": {
+        "maximum": 3.1211,
+        "n": 16200,
+        "p50": 0.1306,
+        "p95": 0.2315,
+        "p99": 0.35532
+      },
+      "process_peak_mib": 40.96,
+      "wall_s": 2.7681
+    }
+  },
+  "sqlite": "3.50.4",
+  "ticks": 5400
+}

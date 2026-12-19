@@ -1,0 +1,80 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 70.2188,
+    "peak_mib": 58.84,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 81.4027
+  },
+  "sparse": {
+    "24": {
+      "active": 3,
+      "db_bytes": 1253376,
+      "dead": 0,
+      "deferred": 783,
+      "pending": 12,
+      "unresolved": 72
+    },
+    "72": {
+      "active": 3,
+      "db_bytes": 3538944,
+      "dead": 0,
+      "deferred": 2367,
+      "pending": 12,
+      "unresolved": 216
+    },
+    "168": {
+      "active": 3,
+      "db_bytes": 8110080,
+      "dead": 0,
+      "deferred": 5535,
+      "pending": 12,
+      "unresolved": 504
+    },
+    "720": {
+      "active": 3,
+      "db_bytes": 34398208,
+      "dead": 0,
+      "deferred": 23751,
+      "pending": 12,
+      "unresolved": 2160
+    }
+  },
+  "three_hours": {
+    "closed_bytes": 20135936,
+    "closes": 36,
+    "counts": {
+      "dead": 0,
+      "deferred": 16410,
+      "pending": 12
+    },
+    "critical": 144,
+    "evaluations": 16200,
+    "integrity": "ok",
+    "latency_ms": {
+      "100": 11.5051,
+      "50": 1.1226,
+      "95": 2.2106,
+      "99": 5.5389
+    },
+    "loop_cpu_s": 18.6094,
+    "loop_wall_s": 22.9174,
+    "opens": 36,
+    "per_second": 706.885,
+    "reopen_s": 0.4997,
+    "signal_ms": {
+      "100": 6.774,
+      "50": 0.5685,
+      "95": 1.2207,
+      "99": 1.5535
+    },
+    "simulated_hours": 3,
+    "storage_bytes": {
+      "verified": 20123648,
+      "verified-wal": 4218912
+    }
+  }
+}

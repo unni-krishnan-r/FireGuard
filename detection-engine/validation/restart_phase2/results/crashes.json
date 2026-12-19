@@ -1,0 +1,59 @@
+{
+  "cuts": {
+    "after_promote": {
+      "after": 9,
+      "before": 5,
+      "exit": 95,
+      "recovered": 9,
+      "replay_required": false,
+      "unresolved_on_reopen": 0
+    },
+    "before_evidence_commit": {
+      "after": 9,
+      "before": 5,
+      "exit": 91,
+      "recovered": 5,
+      "replay_required": true,
+      "unresolved_on_reopen": 0
+    },
+    "before_write": {
+      "after": 9,
+      "before": 5,
+      "exit": 92,
+      "recovered": 5,
+      "replay_required": true,
+      "unresolved_on_reopen": 1
+    },
+    "commit_before_promote": {
+      "after": 9,
+      "before": 5,
+      "exit": 94,
+      "recovered": 9,
+      "replay_required": false,
+      "unresolved_on_reopen": 0
+    },
+    "in_proof_transaction": {
+      "after": 9,
+      "before": 5,
+      "exit": 93,
+      "recovered": 5,
+      "replay_required": true,
+      "unresolved_on_reopen": 1
+    }
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.1875,
+    "peak_mib": 48.84,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 1.9272
+  },
+  "migration": {
+    "new_reader_refused_v2": true,
+    "older_reader_refused": true,
+    "original_bytes_unchanged": true
+  }
+}

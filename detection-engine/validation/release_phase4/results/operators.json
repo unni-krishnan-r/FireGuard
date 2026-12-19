@@ -1,0 +1,60 @@
+{
+  "actions": "ack/verify/reconcile/duplicate/reopen",
+  "environment": {
+    "cores": 8,
+    "cpu_s": 81.7656,
+    "peak_mib": 87.07,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 106.0864
+  },
+  "flood": {
+    "cards": 4097,
+    "db_bytes": 2859008,
+    "injected_write_abort": true,
+    "pages": 82,
+    "reopened": 4097,
+    "second_owner_rejected": true
+  },
+  "journal_cuts": {
+    "after": {
+      "active": 1,
+      "after_retry": 0,
+      "before_retry": 0,
+      "events": 2,
+      "exit": 72
+    },
+    "inside": {
+      "active": 1,
+      "after_retry": 0,
+      "before_retry": 1,
+      "events": 2,
+      "exit": 71
+    }
+  },
+  "seed": 310402,
+  "traces": {
+    "accepted_or_repeat": 2535,
+    "paths": 3125,
+    "prefix_checks": 15625,
+    "refused": 3715,
+    "reopens": 3125
+  },
+  "transport_security": {
+    "bad_frame": 14777,
+    "counter_exhaustion_stop": 1,
+    "cross_room_refused": 13170,
+    "distinct_fixed_rng": 8192,
+    "expired_or_replaced": 3097,
+    "hidden_restart": 863,
+    "hidden_sample": 564,
+    "no_longer_latest": 16830,
+    "old_at_receipt_hidden_change": 1427,
+    "old_proofs_refused": 8191,
+    "supersession_seen": 1810,
+    "untrusted_advisory": 5223,
+    "valid_at_response": 10073
+  }
+}

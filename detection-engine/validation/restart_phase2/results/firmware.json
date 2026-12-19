@@ -1,0 +1,11 @@
+{
+  "offline": true,
+  "sketch_fixtures": "synthetic three-room registration, no provisioning",
+  "host_cpp17_static_asserts": "pass",
+  "target": "esp32:esp32:esp32",
+  "core": "3.3.0",
+  "MainUnit": {"exit": 0, "wall_s": 55.6732, "flash": 908779, "ram": 43564, "baseline_flash": 903219, "baseline_ram": 43404},
+  "Room1": {"exit": 0, "wall_s": 70.4909, "flash": 922967, "ram": 43620, "baseline_flash": 921067, "baseline_ram": 43540},
+  "warning_each": "installed core legacy touch API",
+  "flashed": false
+}

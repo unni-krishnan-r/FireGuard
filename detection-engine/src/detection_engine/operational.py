@@ -11,7 +11,8 @@ from google.cloud.firestore_admin_v1.types import Database
 from .binding import Binding
 from .delivery import encode, fingerprint
 from .firestore_emulator import ReceiptWriter
-from .quota import WriteBudget
+from .quota import DEFAULT, WriteBudget
+from .runtime_status import SCHEMA, TTL
 
 ENDPOINT = "firestore.googleapis.com"
 
@@ -31,6 +32,7 @@ class Commission:
         if (self.enabled is not True or binding.environment != "operational"
                 or binding.destination != f"{self.project}/{self.location}"
                 or not isinstance(self.budget, WriteBudget) or self.budget.project != self.project
+                or self.budget.limit > DEFAULT
                 or self.sender == self.reporter
                 or any(not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]@" +
                                         re.escape(self.project) + r"\.iam\.gserviceaccount\.com", email)
@@ -63,6 +65,9 @@ class Commission:
 
 def _credentials(plan, principal):
     # Only an interactive user's ADC may mint short-lived, purpose-specific credentials.
+    plan.validate()
+    if principal not in (plan.sender, plan.reporter):
+        raise ValueError("unregistered impersonation target")
     from google.oauth2.credentials import Credentials as UserADC
     user, project = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
     if (type(user) is not UserADC or project != plan.project or
@@ -85,6 +90,8 @@ class OperationalFirestore(ReceiptWriter):
 
     def __init__(self, plan, *, status):
         plan.validate()
+        if type(status) is not bool:
+            raise ValueError("explicit writer role required")
         self.plan = plan
         self.budget = plan.budget
         self.reporting = status
@@ -111,6 +118,31 @@ class OperationalFirestore(ReceiptWriter):
 
     def guard(self):
         self.plan.validate()
+
+    def ensure_binding(self):
+        self.guard()
+        super().ensure_binding()
+
+    def send(self, envelope):
+        if self.reporting:
+            raise ValueError("reporter cannot send events")
+        return super().send(envelope)
+
+    def publish(self, status):
+        labels = ("acquisition", "detection", "storage", "sync")
+        counts = ("pending", "deferred", "dead")
+        if (not self.reporting or type(status) is not dict or
+                set(status) != {"schema", "binding", "updated_ms", "expires_ms", *labels, *counts} or
+                status["schema"] != SCHEMA or type(status["updated_ms"]) is not int or
+                type(status["expires_ms"]) is not int or status["updated_ms"] < 0 or
+                status["expires_ms"] != status["updated_ms"] + TTL*1000 or
+                status["expires_ms"] > 2**53-1 or
+                any(status[k] not in ("unknown", "healthy", "disconnected", "unavailable", "degraded")
+                    for k in labels) or
+                any(status[k] is not None and (type(status[k]) is not int or
+                    not 0 <= status[k] <= 2**53-1) for k in counts)):
+            raise ValueError("invalid reporter operation")
+        super().publish(status)
 
     def charge(self, kind):
         if kind != "marker" and (kind == "status") != self.reporting:

@@ -1,0 +1,68 @@
+{
+  "cuts": {
+    "committed": {
+      "exit": 82,
+      "open_after": 2,
+      "original": 35,
+      "recovered": 39,
+      "remaining": 0,
+      "unique": 39
+    },
+    "inside": {
+      "exit": 81,
+      "open_after": 2,
+      "original": 35,
+      "recovered": 35,
+      "remaining": 0,
+      "unique": 39
+    },
+    "received": {
+      "exit": 83,
+      "open_after": 2,
+      "original": 35,
+      "recovered": 39,
+      "remaining": 0,
+      "unique": 39
+    }
+  },
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "elapsed_s": 2.5898,
+    "logical_cpus": 8,
+    "original_files_checked": 22,
+    "parent_cpu_s": 0.9688,
+    "parent_peak_mib": 53.62,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "synthetic": true
+  },
+  "integrity": {
+    "denied": [
+      "identity_missing",
+      "digest",
+      "binding",
+      "stock_v2"
+    ],
+    "epoch_uint64_max_roundtrip": true,
+    "invalid_cursor_durable": true
+  },
+  "network": {
+    "after_reconnect": 0,
+    "closed": 3,
+    "distinct_acks": 132,
+    "identical_decisions": 108,
+    "open": 3,
+    "queue_before_reopen": {
+      "dead": 0,
+      "deferred": 130,
+      "pending": 2
+    }
+  },
+  "repeated": {
+    "active_ids_retained": 3,
+    "commits": 144,
+    "reopens": 47,
+    "replays_suppressed": 141
+  },
+  "sqlite_version": "3.50.4"
+}

@@ -1,5 +1,7 @@
 // Sanitized RoomNode. LocalConfig supplies this room and its Gateway destination.
 #include <FireGuardRadio.h>
+#include <RoomProof.h>
+#include <esp_idf_version.h>
 #include <DHT.h>
 #include <math.h>
 #if __has_include("LocalConfig.h")
@@ -9,6 +11,27 @@ static constexpr Binding gatewayPeer = {};
 #endif
 
 RadioRetry radio;
+fg3::RoomProof proof;
+QueueHandle_t commands = nullptr;
+portMUX_TYPE proofMux = portMUX_INITIALIZER_UNLOCKED;
+uint32_t proofDrops = 0;
+
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
+void receiveProof(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  const uint8_t *address = info ? info->src_addr : nullptr;
+#else
+void receiveProof(const uint8_t *address, const uint8_t *data, int len) {
+#endif
+  if (address && data && len == int(fg3::CONTROL) &&
+      sameField(gatewayPeer.address, address) && !memcmp(data, "FG3Q", 4) &&
+      fg3::route(&gatewayPeer, 1, data)) {
+    if (xQueueSend(commands, data, 0) != pdTRUE) {
+      portENTER_CRITICAL(&proofMux);
+      if (proofDrops != UINT32_MAX) ++proofDrops;
+      portEXIT_CRITICAL(&proofMux);
+    }
+  }
+}
 bool configured = false;
 #define ENABLE_DHT22 true
 #define ENABLE_FLAME true
@@ -60,16 +83,8 @@ void readDHT22(Reading &r) {
   float temperature = dht.readTemperature();
   float humidity = dht.readHumidity();
 
-  if (isnan(temperature) || isnan(humidity) ||
-      temperature < -40.0 || temperature > 80.0 ||
-      humidity < 0.0 || humidity > 100.0) {
-
-    Serial.println("[DHT22] Invalid reading");
-    return;
-  }
-
-  r.temp = temperature;
-  r.hum = humidity;
+  if (!acceptDhtFields(r, temperature, humidity))
+    Serial.println("[DHT22] One or more channels unavailable");
 }
 
 void readFlameSensor(Reading &r) {
@@ -89,7 +104,9 @@ bool isMQ2Ready() {
     return false;
   }
 
-  return (millis() - mq2StartTime >= MQ2_WARMUP_MS);
+  static bool ready = false;
+  ready = warmupComplete(ready, millis(), mq2StartTime, MQ2_WARMUP_MS);
+  return ready;
 }
 
 void readMQ2(Reading &r) {
@@ -123,13 +140,17 @@ void readSensors(Reading &r) {
 }
 
 bool initializeNode() {
+  if (!commands) commands = xQueueCreate(4, sizeof(fg3::Request));
+  if (!commands) return false;
   if (!beginRadio()) return false;
+  if (!proof.started() && !proof.reserve())
+    Serial.println("[ERROR] identity storage unavailable; no verified samples");
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, gatewayPeer.address, 6);
   peer.channel = RADIO_CHANNEL;
   peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
-  if (esp_now_add_peer(&peer) != ESP_OK) {
+  if (esp_now_add_peer(&peer) != ESP_OK || esp_now_register_recv_cb(receiveProof) != ESP_OK) {
     Serial.println("[ERROR] peer registration failed");
     esp_now_deinit();
     return false;
@@ -200,11 +221,25 @@ void loop() {
   serviceRadio(radio, now, initializeNode);
   if (uint32_t(now - lastSendTime) >= SEND_MS) {
     lastSendTime = now;
+    proof.invalidate();
+    portENTER_CRITICAL(&proofMux);
+    const uint32_t dropped = proofDrops;
+    proofDrops = 0;
+    portEXIT_CRITICAL(&proofMux);
+    if (dropped) Serial.printf("[RX] dropped challenges=%lu\n", (unsigned long)dropped);
+    if (sequenceNumber == UINT32_MAX) {
+      if (radio.ready && !proof.reserve()) Serial.println("[ERROR] generation exhausted");
+      if (!radio.ready) return;  // never wrap without a reservation
+      sequenceNumber = 0;
+    }
     readSensors(reading);
-    Serial.printf(DATA_FORMAT, reading.room, (unsigned long)reading.seq, reading.temp,
-                  reading.hum, reading.gas, reading.flame);
     if (radio.ready) {
-      esp_err_t result = esp_now_send(gatewayPeer.address, (const uint8_t *)&reading, sizeof(reading));
+      fg3::Frame frame{};
+      if (!proof.encode(reading, frame)) {
+        Serial.println("[ERROR] signing unavailable");
+        return;
+      }
+      esp_err_t result = esp_now_send(gatewayPeer.address, frame.raw, sizeof(frame));
       if (result != ESP_OK) {
         Serial.printf("[TX] submission failed code=%d\n", int(result));
         if (result == ESP_ERR_ESPNOW_NOT_INIT || result == ESP_ERR_ESPNOW_NOT_FOUND)
@@ -214,5 +249,10 @@ void loop() {
       Serial.println("[TX] radio unavailable");
     }
   }
+  fg3::Request q;
+  if (radio.ready && xQueueReceive(commands, &q, 0) == pdTRUE &&
+      proof.answer(q, millis(), SEND_MS) &&
+      esp_now_send(gatewayPeer.address, q.raw, sizeof(q)) != ESP_OK)
+    Serial.println("[TX] proof unavailable");
   delay(5);
 }

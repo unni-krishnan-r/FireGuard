@@ -1,14 +1,27 @@
 """SQLite v2. A single owner persists observations before scheduling sync."""
 from collections import Counter
 import json
+import logging
+from pathlib import Path
+import shutil
 import sqlite3
 import time
 
-from .delivery import Store, encode, fingerprint
+from .delivery import Store, encode, fingerprint, _checked
 
 VERSION = 2
 BATCH = 64
 BURST = 7
+PREFETCH = 3
+DISK_RESERVE = 16 * 1024**2
+LOG = logging.getLogger("fireguard")
+
+
+def retain_sample(reading, snap, interval):
+    """Opt-in. Thin only uneventful, fully healthy, non-incident telemetry."""
+    return bool(reading and interval and (
+        reading.seq % interval == 0 or snap.incident_id or snap.transition or
+        snap.health != "HEALTHY" or snap.severity != "NORMAL"))
 
 
 def _scope(msg):
@@ -49,6 +62,9 @@ class ContinuityStore(Store):
         if not streak or type(streak[0]) is not int or not 0 <= streak[0] <= BURST:
             raise ValueError("invalid scheduling state")
         self.sync_error = False
+        self._disk_path = Path(self.db.execute("PRAGMA database_list").fetchone()[2]).parent
+        self._disk_checked = None
+        self._disk_free = None
         self.totals = Counter()
         previous = 0
         for pos, lane, scope, since, deferred, dead, attempts, due, body in self.db.execute(
@@ -91,11 +107,24 @@ class ContinuityStore(Store):
     def status(self):
         c = self.counts()
         oldest, = self.db.execute("SELECT min(since) FROM pending").fetchone()
+        now = time.monotonic()
+        if self._disk_checked is None or now - self._disk_checked >= 5:
+            try:
+                free = shutil.disk_usage(self._disk_path).free
+            except OSError:
+                free = None
+            if (free is None or free <= DISK_RESERVE) and (
+                    self._disk_checked is None or self._disk_free is not None and self._disk_free > DISK_RESERVE):
+                LOG.error(encode(dict(event="checkpoint_disk_pressure", free_bytes=free)))
+            self._disk_free, self._disk_checked = free, now
+        pressure = self._disk_free is None or self._disk_free <= DISK_RESERVE
         return dict(**c, outstanding=sum(c.values()), deferred_telemetry=self.totals[1, 0, 1],
                     deferred_transitions=self.totals[1, 0, 0],
+                    storage_pressure=pressure, storage_free_bytes=self._disk_free,
+                    storage_margin_bytes=None if self._disk_free is None else self._disk_free - DISK_RESERVE,
                     oldest_outstanding_age_s=None if oldest is None else max(0., time.time()-oldest),
                     reconciliation_required=bool(c["dead"]), sync_error=self.sync_error,
-                    sync_degraded=bool(self.sync_error or c["dead"] or c["deferred"]
+                    sync_degraded=bool(pressure or self.sync_error or c["dead"] or c["deferred"]
                                        or c["pending"] >= self.limit))
 
     def _telemetry_turn(self):
@@ -138,28 +167,95 @@ class ContinuityStore(Store):
             self.totals[0, 0, lane] += n
         return sum(moved.values())
 
+    def _make_room(self, limit, now, *, allow_samples=True):
+        """Exchange admission only. No SDK operation may be in flight."""
+        if (not self.totals[1, 0, 0] or
+                not (self.totals[0, 0, 0] or allow_samples and self.totals[0, 0, 1])):
+            return
+        eligible = self.db.execute("""
+            SELECT position FROM pending p WHERE deferred=1 AND dead=0 AND priority=0
+              AND NOT EXISTS (SELECT 1 FROM pending old WHERE old.scope=p.scope
+                AND old.priority=0 AND old.position<p.position AND (old.dead=1 OR old.due>?))
+            ORDER BY position LIMIT ?""", (now, limit)).fetchall()
+        if not eligible:
+            return
+        # Never let a failed room monopolize all admitted slots with unattempted
+        # followers. Keep the dead/retrying row resident and its suffix ordered.
+        blocked = self.db.execute("""
+            SELECT position FROM pending p WHERE deferred=0 AND dead=0 AND priority=0
+              AND attempts=0 AND due=0
+              AND EXISTS (SELECT 1 FROM pending old WHERE old.scope=p.scope
+                AND old.priority=0 AND old.position<p.position AND (old.dead=1 OR old.due>?))
+            ORDER BY position DESC LIMIT ?""", (now, len(eligible))).fetchall()
+        samples = []
+        if allow_samples and self.totals[0, 0, 1] and len(blocked) < len(eligible):
+            samples = self.db.execute("SELECT position FROM pending WHERE deferred=0 "
+                                      "AND priority=1 AND dead=0 AND attempts=0 AND due=0 "
+                                      "ORDER BY position DESC LIMIT ?", (len(eligible)-len(blocked),)).fetchall()
+        count = len(samples) + len(blocked)
+        if not count:
+            return
+        with self.db:
+            self.db.executemany("UPDATE pending SET deferred=1 WHERE position=?", blocked+samples)
+            self.db.executemany("UPDATE pending SET deferred=0 WHERE position=?", eligible[:count])
+        # Transition-for-transition swaps have zero net effect on lane counts.
+        self.totals[0, 0, 1] -= len(samples)
+        self.totals[1, 0, 1] += len(samples)
+        self.totals[1, 0, 0] -= len(samples)
+        self.totals[0, 0, 0] += len(samples)
+
     def priority_delivery(self, now):
         """Reserve mode only, with no request in flight. Keep transition fences intact."""
         if self.sync_error:
             return None
-        if self.totals[1, 0, 0] and self.totals[0, 0, 1] and not self._candidates(0, 0, 1):
-            # If telemetry occupies all slots, exchange one unattempted sample
-            # with the oldest eligible transition without changing either identity.
-            counts = self.counts()
-            if counts["pending"] + counts["dead"] >= self.limit:
-                eligible = self._candidates(1, 0, 1)
-                sample = self.db.execute("SELECT position FROM pending WHERE deferred=0 "
-                                         "AND priority=1 AND dead=0 AND attempts=0 AND due=0 "
-                                         "ORDER BY position DESC LIMIT 1").fetchone()
-                if eligible and sample:
-                    with self.db:
-                        self.db.execute("UPDATE pending SET deferred=1 WHERE position=?", sample)
-                        self.db.execute("UPDATE pending SET deferred=0 WHERE position=?", eligible[0])
-                    self.totals[0, 0, 1] -= 1
-                    self.totals[1, 0, 1] += 1
-                    self.totals[1, 0, 0] -= 1
-                    self.totals[0, 0, 0] += 1
+        self.promote(transitions_only=True)
+        if not self._candidates(0, 0, 1):
+            self._make_room(1, now)
         return self.next_delivery(now, transitions_only=True)
+
+    def dispatch_batch(self, now, limit, transitions_only):
+        """Read immutable owner-side snapshots. A failed predecessor cancels its suffix."""
+        if self.sync_error:
+            return ()
+        if not 1 <= limit <= PREFETCH:
+            raise ValueError("invalid dispatch window")
+        self.promote(transitions_only=transitions_only)
+        streak, = self.db.execute("SELECT streak FROM scheduling WHERE singleton=1").fetchone()
+        def ready(lane):
+            if not self.totals[0, 0, lane]:
+                return []
+            # An outstanding retry fences only its own room and lane. A terminal
+            # transition fences the room's later transitions until reconciliation.
+            return self.db.execute("""
+                SELECT id,body,checksum,attempts,due FROM pending p
+                WHERE deferred=0 AND dead=0 AND priority=? AND due<=?
+                  AND NOT EXISTS (SELECT 1 FROM pending old WHERE old.scope=p.scope
+                    AND old.priority=p.priority AND old.position<p.position AND
+                    (old.deferred=1 OR old.dead=0 AND old.due>? OR old.dead=1 AND p.priority=0))
+                ORDER BY position LIMIT ?""", (lane, now, now, limit)).fetchall()
+        transitions = ready(0)
+        # Exchange slots only if a transition is due. Preserve any owed telemetry turn.
+        if len(transitions) < limit and self.totals[1, 0, 0]:
+            available = limit-len(transitions)
+            if not transitions_only and streak < BURST:
+                available = min(available, BURST-streak)
+            self._make_room(available, now, allow_samples=transitions_only or streak < BURST)
+            transitions = ready(0)
+        lanes = [transitions, [] if transitions_only else ready(1)]
+        rows = []
+        while len(rows) < limit and any(lanes):
+            if (rows and not transitions_only and streak >= BURST
+                    and not lanes[1] and self.totals[1, 0, 1]):
+                # Do not fill the last lookahead slots across a telemetry turn.
+                # The preceding ACK will let promote() admit a deferred sample.
+                break
+            lane = 1 if lanes[1] and (streak >= BURST or not lanes[0]) else 0
+            row = lanes[lane].pop(0)
+            if _checked(row[1], row[2])["idempotency_key"] != row[0]:
+                raise ValueError("outbox identity mismatch")
+            rows.append(row)
+            streak = 0 if lane else streak + 1
+        return tuple(rows)
 
     def next_delivery(self, now, *, transitions_only=False):
         if self.sync_error:

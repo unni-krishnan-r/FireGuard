@@ -1,0 +1,32 @@
+{
+  "alphabet": {
+    "a": "review hold",
+    "b": "boundary clean",
+    "f": "rapid clean",
+    "g": "sequence gap",
+    "h": "critical",
+    "i": "invalid",
+    "n": "clean",
+    "r": "generation change"
+  },
+  "counts": {
+    "closures": 432,
+    "continuations": 495,
+    "leaves": 262144,
+    "new_hazards": 504,
+    "prefixes": 299592,
+    "retirements": 216
+  },
+  "depth": 6,
+  "environment": {
+    "cores": 8,
+    "cpu_s": 38.8594,
+    "peak_mib": 50.86,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 40.2548
+  },
+  "mismatches": 0
+}

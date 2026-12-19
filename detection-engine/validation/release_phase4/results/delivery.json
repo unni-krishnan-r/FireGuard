@@ -1,0 +1,881 @@
+{
+  "cpu_s": 47.9688,
+  "durable": {
+    "active": 3,
+    "confirmed_incidents": 3,
+    "db_bytes_at_cut": 151552,
+    "held": "daily_budget",
+    "initial_rows": 84,
+    "local_process_ms": {
+      "maximum": 1.6522,
+      "n": 600,
+      "p50": 0.5591,
+      "p95": 1.07113,
+      "p99": 1.36923
+    },
+    "priority_only": true,
+    "queued_after_cut": 106,
+    "received_unique": 29,
+    "usage": {
+      "health": 9,
+      "incident": 3,
+      "severity": 7,
+      "telemetry": 11
+    }
+  },
+  "pacing": {
+    "acks_per_elapsed_s": 2.999,
+    "before": 48,
+    "burst_acks": 36,
+    "completed_after_close": 36,
+    "elapsed_s": 12.0039,
+    "intervals": {
+      "maximum": 0.3518,
+      "n": 35,
+      "p50": 0.33552,
+      "p95": 0.35025,
+      "p99": 0.35155
+    },
+    "rate": 3,
+    "starts": 36
+  },
+  "peak_mib": 60.91,
+  "profiles": [
+    {
+      "conservative_15s": 17071,
+      "d04_total": 17071,
+      "demand_one_marker": 16908,
+      "events": {
+        "health": 3,
+        "incident": 72,
+        "severity": 75,
+        "telemetry": 16200
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 0,
+      "open": 36,
+      "period_s": 0,
+      "status_steady_model": 557,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 9214,
+      "d04_total": 17071,
+      "demand_one_marker": 9051,
+      "events": {
+        "health": 3,
+        "incident": 72,
+        "severity": 75,
+        "telemetry": 8343
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 0,
+      "open": 36,
+      "period_s": 0,
+      "status_steady_model": 557,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 1882,
+      "d04_total": 17071,
+      "demand_one_marker": 1719,
+      "events": {
+        "health": 3,
+        "incident": 72,
+        "severity": 75,
+        "telemetry": 1011
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 0,
+      "open": 36,
+      "period_s": 0,
+      "status_steady_model": 557,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 17323,
+      "d04_total": 17323,
+      "demand_one_marker": 17169,
+      "events": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 15120
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 566,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 10264,
+      "d04_total": 17323,
+      "demand_one_marker": 10110,
+      "events": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 8061
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 566,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 3724,
+      "d04_total": 17323,
+      "demand_one_marker": 3570,
+      "events": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 1521
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 566,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 17587,
+      "d04_total": 17587,
+      "demand_one_marker": 17427,
+      "events": {
+        "health": 543,
+        "incident": 72,
+        "severity": 591,
+        "telemetry": 15660
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 560,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 10264,
+      "d04_total": 17587,
+      "demand_one_marker": 10104,
+      "events": {
+        "health": 543,
+        "incident": 72,
+        "severity": 591,
+        "telemetry": 8337
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 560,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 3460,
+      "d04_total": 17587,
+      "demand_one_marker": 3300,
+      "events": {
+        "health": 543,
+        "incident": 72,
+        "severity": 591,
+        "telemetry": 1533
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 560,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 17593,
+      "d04_total": 17593,
+      "demand_one_marker": 17433,
+      "events": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 15390
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 560,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 10528,
+      "d04_total": 17593,
+      "demand_one_marker": 10368,
+      "events": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 8325
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 560,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 3730,
+      "d04_total": 17593,
+      "demand_one_marker": 3570,
+      "events": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 1527
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 120,
+      "status_steady_model": 560,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 18091,
+      "d04_total": 18091,
+      "demand_one_marker": 17931,
+      "events": {
+        "health": 1077,
+        "incident": 72,
+        "severity": 1101,
+        "telemetry": 15120
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 560,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 11299,
+      "d04_total": 18091,
+      "demand_one_marker": 11139,
+      "events": {
+        "health": 1077,
+        "incident": 72,
+        "severity": 1101,
+        "telemetry": 8328
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 560,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 5020,
+      "d04_total": 18091,
+      "demand_one_marker": 4860,
+      "events": {
+        "health": 1077,
+        "incident": 72,
+        "severity": 1101,
+        "telemetry": 2049
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 560,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 18100,
+      "d04_total": 18100,
+      "demand_one_marker": 17940,
+      "events": {
+        "health": 1614,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 14580
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 560,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 11821,
+      "d04_total": 18100,
+      "demand_one_marker": 11661,
+      "events": {
+        "health": 1614,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 8301
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 560,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 5557,
+      "d04_total": 18100,
+      "demand_one_marker": 5397,
+      "events": {
+        "health": 1614,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 2037
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 560,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 17569,
+      "d04_total": 17569,
+      "demand_one_marker": 17415,
+      "events": {
+        "health": 1623,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 14040
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 566,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 11305,
+      "d04_total": 17569,
+      "demand_one_marker": 11151,
+      "events": {
+        "health": 1623,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 7776
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 566,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 5557,
+      "d04_total": 17569,
+      "demand_one_marker": 5403,
+      "events": {
+        "health": 1623,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 2028
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 60,
+      "status_steady_model": 566,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 19141,
+      "d04_total": 19141,
+      "demand_one_marker": 19141,
+      "events": {
+        "health": 2157,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 14040
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 13402,
+      "d04_total": 19141,
+      "demand_one_marker": 13402,
+      "events": {
+        "health": 2157,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 8301
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 8179,
+      "d04_total": 19141,
+      "demand_one_marker": 8179,
+      "events": {
+        "health": 2157,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 3078
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 2,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 19150,
+      "d04_total": 19150,
+      "demand_one_marker": 19150,
+      "events": {
+        "health": 3234,
+        "incident": 72,
+        "severity": 2163,
+        "telemetry": 12960
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 13939,
+      "d04_total": 19150,
+      "demand_one_marker": 13939,
+      "events": {
+        "health": 3234,
+        "incident": 72,
+        "severity": 2163,
+        "telemetry": 7749
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 9256,
+      "d04_total": 19150,
+      "demand_one_marker": 9256,
+      "events": {
+        "health": 3234,
+        "incident": 72,
+        "severity": 2163,
+        "telemetry": 3066
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 3,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 30
+    },
+    {
+      "conservative_15s": 18067,
+      "d04_total": 18067,
+      "demand_one_marker": 18067,
+      "events": {
+        "health": 3243,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 11880
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 1
+    },
+    {
+      "conservative_15s": 13387,
+      "d04_total": 18067,
+      "demand_one_marker": 13387,
+      "events": {
+        "health": 3243,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 7200
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 2
+    },
+    {
+      "conservative_15s": 9232,
+      "d04_total": 18067,
+      "demand_one_marker": 9232,
+      "events": {
+        "health": 3243,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 3045
+      },
+      "identical_d04_full_events": true,
+      "lost_ticks": 4,
+      "open": 36,
+      "period_s": 30,
+      "status_steady_model": 720,
+      "telemetry_every": 30
+    }
+  ],
+  "projections": [
+    {
+      "daily_outage_s": 60,
+      "days": {
+        "7": {
+          "acked_incidents": 3556,
+          "amplification": 1.004861,
+          "document_gets": 4616,
+          "duplicate_gets": 590,
+          "event_acks": 121384,
+          "event_attempts": 121974,
+          "incidents_queued": 476,
+          "lost_replies": 590,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 4032,
+          "offered_samples": 907200,
+          "offered_transitions": 8400,
+          "outstanding": 794216,
+          "peak_queue": 794216,
+          "reports_blocked": 36155,
+          "reserved": 126000,
+          "status": 4025,
+          "successful_writes": 125410,
+          "telemetry_queued": 793228,
+          "transitions_queued": 988
+        },
+        "30": {
+          "acked_incidents": 16811,
+          "amplification": 1.004986,
+          "document_gets": 19393,
+          "duplicate_gets": 2596,
+          "event_acks": 520607,
+          "event_attempts": 523203,
+          "incidents_queued": 469,
+          "lost_replies": 2596,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 17280,
+          "offered_samples": 3888000,
+          "offered_transitions": 36000,
+          "outstanding": 3403393,
+          "peak_queue": 3403393,
+          "reports_blocked": 155404,
+          "reserved": 540000,
+          "status": 16796,
+          "successful_writes": 537404,
+          "telemetry_queued": 3402419,
+          "transitions_queued": 974
+        }
+      },
+      "period_s": 0,
+      "seed": 441770,
+      "telemetry_every": 1
+    },
+    {
+      "daily_outage_s": 3600,
+      "days": {
+        "7": {
+          "acked_incidents": 4032,
+          "amplification": 1.00503,
+          "document_gets": 30372,
+          "duplicate_gets": 327,
+          "event_acks": 65010,
+          "event_attempts": 65337,
+          "incidents_queued": 0,
+          "lost_replies": 327,
+          "marker": 1,
+          "max_daily": 13636,
+          "offered_incidents": 4032,
+          "offered_samples": 56616,
+          "offered_transitions": 8400,
+          "outstanding": 6,
+          "peak_queue": 417,
+          "reserved": 95382,
+          "status": 30044,
+          "successful_writes": 95055,
+          "telemetry_queued": 6,
+          "transitions_queued": 0
+        },
+        "30": {
+          "acked_incidents": 17280,
+          "amplification": 1.005043,
+          "document_gets": 130194,
+          "duplicate_gets": 1404,
+          "event_acks": 278631,
+          "event_attempts": 280036,
+          "incidents_queued": 0,
+          "lost_replies": 1405,
+          "marker": 1,
+          "max_daily": 13646,
+          "offered_incidents": 17280,
+          "offered_samples": 242640,
+          "offered_transitions": 36000,
+          "outstanding": 9,
+          "peak_queue": 417,
+          "reserved": 408826,
+          "status": 128789,
+          "successful_writes": 407422,
+          "telemetry_queued": 9,
+          "transitions_queued": 0
+        }
+      },
+      "period_s": 0,
+      "seed": 441771,
+      "telemetry_every": 30
+    },
+    {
+      "daily_outage_s": 21600,
+      "days": {
+        "7": {
+          "acked_incidents": 4032,
+          "amplification": 1.004784,
+          "document_gets": 23903,
+          "duplicate_gets": 311,
+          "event_acks": 65010,
+          "event_attempts": 65321,
+          "incidents_queued": 0,
+          "lost_replies": 311,
+          "marker": 1,
+          "max_daily": 12726,
+          "offered_incidents": 4032,
+          "offered_samples": 56616,
+          "offered_transitions": 8400,
+          "outstanding": 6,
+          "peak_queue": 2322,
+          "reserved": 88913,
+          "status": 23591,
+          "successful_writes": 88602,
+          "telemetry_queued": 6,
+          "transitions_queued": 0
+        },
+        "30": {
+          "acked_incidents": 17280,
+          "amplification": 1.004763,
+          "document_gets": 102461,
+          "duplicate_gets": 1327,
+          "event_acks": 278634,
+          "event_attempts": 279961,
+          "incidents_queued": 0,
+          "lost_replies": 1327,
+          "marker": 1,
+          "max_daily": 12726,
+          "offered_incidents": 17280,
+          "offered_samples": 242640,
+          "offered_transitions": 36000,
+          "outstanding": 6,
+          "peak_queue": 2325,
+          "reserved": 381095,
+          "status": 101133,
+          "successful_writes": 379768,
+          "telemetry_queued": 6,
+          "transitions_queued": 0
+        }
+      },
+      "period_s": 0,
+      "seed": 441772,
+      "telemetry_every": 30
+    },
+    {
+      "daily_outage_s": 60,
+      "days": {
+        "7": {
+          "acked_incidents": 1272,
+          "amplification": 1.004975,
+          "document_gets": 4586,
+          "duplicate_gets": 604,
+          "event_acks": 121414,
+          "event_attempts": 122018,
+          "incidents_queued": 2760,
+          "lost_replies": 604,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 4032,
+          "offered_samples": 725760,
+          "offered_transitions": 306264,
+          "outstanding": 910610,
+          "peak_queue": 910610,
+          "reports_blocked": 36199,
+          "reserved": 126000,
+          "status": 3981,
+          "successful_writes": 125396,
+          "telemetry_queued": 700782,
+          "transitions_queued": 209828
+        },
+        "30": {
+          "acked_incidents": 5874,
+          "amplification": 1.004894,
+          "document_gets": 19185,
+          "duplicate_gets": 2549,
+          "event_acks": 520815,
+          "event_attempts": 523364,
+          "incidents_queued": 11406,
+          "lost_replies": 2549,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 17280,
+          "offered_samples": 3110400,
+          "offered_transitions": 1312560,
+          "outstanding": 3902145,
+          "peak_queue": 3902145,
+          "reports_blocked": 155565,
+          "reserved": 540000,
+          "status": 16635,
+          "successful_writes": 537451,
+          "telemetry_queued": 3035774,
+          "transitions_queued": 866371
+        }
+      },
+      "period_s": 30,
+      "seed": 441850,
+      "telemetry_every": 1
+    },
+    {
+      "daily_outage_s": 3600,
+      "days": {
+        "7": {
+          "acked_incidents": 1344,
+          "amplification": 1.004752,
+          "document_gets": 5004,
+          "duplicate_gets": 575,
+          "event_acks": 120996,
+          "event_attempts": 121571,
+          "incidents_queued": 2688,
+          "lost_replies": 575,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 4032,
+          "offered_samples": 171696,
+          "offered_transitions": 306264,
+          "outstanding": 356964,
+          "peak_queue": 356964,
+          "reports_blocked": 34100,
+          "reserved": 126000,
+          "status": 4428,
+          "successful_writes": 125425,
+          "telemetry_queued": 152746,
+          "transitions_queued": 204218
+        },
+        "30": {
+          "acked_incidents": 5946,
+          "amplification": 1.004938,
+          "document_gets": 19743,
+          "duplicate_gets": 2569,
+          "event_acks": 520257,
+          "event_attempts": 522826,
+          "incidents_queued": 11334,
+          "lost_replies": 2569,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 17280,
+          "offered_samples": 735840,
+          "offered_transitions": 1312560,
+          "outstanding": 1528143,
+          "peak_queue": 1528143,
+          "reports_blocked": 147947,
+          "reserved": 540000,
+          "status": 17173,
+          "successful_writes": 537431,
+          "telemetry_queued": 667259,
+          "transitions_queued": 860884
+        }
+      },
+      "period_s": 30,
+      "seed": 441851,
+      "telemetry_every": 30
+    },
+    {
+      "daily_outage_s": 21600,
+      "days": {
+        "7": {
+          "acked_incidents": 1380,
+          "amplification": 1.005157,
+          "document_gets": 4794,
+          "duplicate_gets": 625,
+          "event_acks": 121206,
+          "event_attempts": 121831,
+          "incidents_queued": 2652,
+          "lost_replies": 625,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 4032,
+          "offered_samples": 171696,
+          "offered_transitions": 306264,
+          "outstanding": 356754,
+          "peak_queue": 356754,
+          "reports_blocked": 25960,
+          "reserved": 126000,
+          "status": 4168,
+          "successful_writes": 125375,
+          "telemetry_queued": 155285,
+          "transitions_queued": 201469
+        },
+        "30": {
+          "acked_incidents": 5982,
+          "amplification": 1.005038,
+          "document_gets": 19544,
+          "duplicate_gets": 2622,
+          "event_acks": 520456,
+          "event_attempts": 523078,
+          "incidents_queued": 11298,
+          "lost_replies": 2622,
+          "marker": 1,
+          "max_daily": 18000,
+          "offered_incidents": 17280,
+          "offered_samples": 735840,
+          "offered_transitions": 1312560,
+          "outstanding": 1527944,
+          "peak_queue": 1527944,
+          "reports_blocked": 112199,
+          "reserved": 540000,
+          "status": 16921,
+          "successful_writes": 537378,
+          "telemetry_queued": 669797,
+          "transitions_queued": 858147
+        }
+      },
+      "period_s": 30,
+      "seed": 441852,
+      "telemetry_every": 30
+    }
+  ],
+  "reserve": 100,
+  "synthetic": true,
+  "target": 18000,
+  "wall_s": 67.4775
+}

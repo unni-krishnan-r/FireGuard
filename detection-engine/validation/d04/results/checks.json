@@ -1,0 +1,51 @@
+{
+  "dependencies": {
+    "npm_direct_mismatches": [],
+    "npm_install_scripts": 5,
+    "npm_non_https": 6,
+    "npm_packages": 933,
+    "npm_without_integrity": 6,
+    "pinned_python": 56,
+    "python_mismatches": []
+  },
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "logical_cpus": 8,
+    "model_sha256": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "os": "Windows-11-10.0.26300-SP0",
+    "parent_cpu_s": 0.1562,
+    "parent_peak_mib": 74.67,
+    "psutil": "7.2.2",
+    "python": "3.13.14",
+    "ram_mib": 32305,
+    "synthetic": true,
+    "wall_s": 3.6227
+  },
+  "release": {
+    "pinned_archive": true,
+    "pinned_manifest": true,
+    "wheels": 20
+  },
+  "tests": {
+    "node": {
+      "cancelled": 0,
+      "command": "node --experimental-strip-types --test --test-reporter=tap tests/dashboard_status.test.mjs tests/commissioning.test.mjs",
+      "elapsed_s": 0.206,
+      "exit": 0,
+      "fail": 0,
+      "pass": 9,
+      "skipped": 0
+    },
+    "pip": {
+      "command": "python -B -m pip check",
+      "elapsed_s": 0.663,
+      "exit": 0
+    },
+    "pytest": {
+      "command": "python -B -m pytest -q -p no:cacheprovider --tb=short tests/test_monitor.py tests/test_commission.py tests/test_session_status.py",
+      "elapsed_s": 2.596,
+      "exit": 0,
+      "passed": 63
+    }
+  }
+}

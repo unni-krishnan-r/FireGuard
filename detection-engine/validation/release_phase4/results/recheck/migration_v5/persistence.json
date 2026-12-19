@@ -1,0 +1,84 @@
+{
+  "cuts": {
+    "candidate_published": {
+      "cursor": 5,
+      "exit": 81,
+      "mode": "requalifying",
+      "ready": false
+    },
+    "candidate_reference": {
+      "cursor": 4,
+      "exit": 80,
+      "mode": "none",
+      "ready": false
+    },
+    "candidate_seal": {
+      "cursor": 4,
+      "exit": 80,
+      "mode": "none",
+      "ready": false
+    },
+    "guard_published": {
+      "cursor": 6,
+      "exit": 81,
+      "mode": "continuity_guard",
+      "ready": false
+    },
+    "guard_reference": {
+      "cursor": 5,
+      "exit": 80,
+      "mode": "requalifying",
+      "ready": false
+    },
+    "guard_seal": {
+      "cursor": 5,
+      "exit": 80,
+      "mode": "requalifying",
+      "ready": false
+    },
+    "learned_published": {
+      "cursor": 16,
+      "exit": 81,
+      "mode": "none",
+      "ready": true
+    },
+    "learned_reference": {
+      "cursor": 15,
+      "exit": 80,
+      "mode": "none",
+      "ready": false
+    },
+    "learned_seal": {
+      "cursor": 15,
+      "exit": 80,
+      "mode": "none",
+      "ready": false
+    }
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.9062,
+    "peak_mib": 84.26,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 12.3242
+  },
+  "migration": {
+    "bad_digest_refused": true,
+    "identical_rows": {
+      "evidence": 2,
+      "pending": 3,
+      "reviews": 1,
+      "rooms": 1,
+      "verified": 3
+    },
+    "no_clobber": true,
+    "prior_reader_refused": true,
+    "rollback_identity_equal": true,
+    "source_unchanged": true,
+    "version": 5,
+    "wrong_authority_refused": true
+  }
+}

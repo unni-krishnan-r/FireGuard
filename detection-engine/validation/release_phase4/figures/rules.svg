@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 456" role="img">
+<title>Synthetic rule performance</title><desc>553,920 scored records per arm. A lower false-positive or false-negative rate is better.</desc>
+<rect width="100%" height="100%" fill="#f6f7fa"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#162e46">
+<text x="30" y="40" font-size="25" font-weight="650">Synthetic rule performance</text>
+<text x="30" y="68" font-size="16" font-weight="400">553,920 scored records per arm. A lower false-positive or false-negative rate is better.</text>
+<rect x="240" y="87" width="18" height="14" fill="#476b94"/>
+<text x="266" y="100" font-size="15" font-weight="650">Legacy</text>
+<rect x="530" y="87" width="18" height="14" fill="#08796a"/>
+<text x="556" y="100" font-size="15" font-weight="650">FG3</text>
+<text x="30" y="149" font-size="16" font-weight="650">Recall</text>
+<rect x="240" y="122" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="122" width="333.464" height="19" fill="#476b94"/>
+<text x="751" y="137" font-size="15" font-weight="400">66.69%</text>
+<rect x="240" y="146" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="146" width="359.657" height="19" fill="#08796a"/>
+<text x="751" y="161" font-size="15" font-weight="400">71.93%</text>
+<text x="30" y="223" font-size="16" font-weight="650">Precision</text>
+<rect x="240" y="196" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="196" width="291.355" height="19" fill="#476b94"/>
+<text x="751" y="211" font-size="15" font-weight="400">58.27%</text>
+<rect x="240" y="220" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="220" width="288.328" height="19" fill="#08796a"/>
+<text x="751" y="235" font-size="15" font-weight="400">57.67%</text>
+<text x="30" y="297" font-size="16" font-weight="650">False positives</text>
+<rect x="240" y="270" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="270" width="43.462" height="19" fill="#476b94"/>
+<text x="751" y="285" font-size="15" font-weight="400">8.69%</text>
+<rect x="240" y="294" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="294" width="48.055" height="19" fill="#08796a"/>
+<text x="751" y="309" font-size="15" font-weight="400">9.61%</text>
+<text x="30" y="371" font-size="16" font-weight="650">False negatives</text>
+<rect x="240" y="344" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="344" width="166.535" height="19" fill="#476b94"/>
+<text x="751" y="359" font-size="15" font-weight="400">33.31%</text>
+<rect x="240" y="368" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="368" width="140.343" height="19" fill="#08796a"/>
+<text x="751" y="383" font-size="15" font-weight="400">28.07%</text>
+</g></svg>

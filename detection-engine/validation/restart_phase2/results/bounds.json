@@ -1,0 +1,51 @@
+{
+  "accelerated": {
+    "generation_rotation": true,
+    "observations": 2937,
+    "sparse_years": 100,
+    "timer_wraps": 734
+  },
+  "channel": {
+    "single_bit_faults": 1216,
+    "split_and_disconnect": 316
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 2.9531,
+    "peak_mib": 47.67,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 3.129
+  },
+  "grid": {
+    "no_data": 18630,
+    "total": 50715,
+    "verified_first": 32085
+  },
+  "ordered": {
+    "alphabet": 9,
+    "decisions": 3188646,
+    "length": 6,
+    "mismatches": 0,
+    "streams": 531441
+  },
+  "race": {
+    "intervening_new_boot_rejected_old_proof": true,
+    "reset_after_response_before_receipt_indistinguishable": true
+  },
+  "state": {
+    "leaves": 262144,
+    "mismatches": 0,
+    "prefixes": 299592,
+    "proofs": 18956
+  },
+  "storage": {
+    "attempts": 524288,
+    "correlated_rollback_detectable": false,
+    "paths": 65536,
+    "reused": 0,
+    "verified": 131072
+  }
+}

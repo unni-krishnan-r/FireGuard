@@ -24,6 +24,19 @@ constexpr uint8_t RADIO_CHANNEL = 1;
 constexpr char DATA_FORMAT[] = "DATA,%s,%lu,%.1f,%.1f,%d,%d\n";
 constexpr size_t MAX_ROOMS = 3;
 
+// Caller initializes both fields to NAN. Keep an independently valid sibling.
+constexpr bool acceptDhtFields(Reading &r, float t, float h) {
+  const bool temperatureOk = t >= -40.0f && t <= 80.0f;
+  const bool humidityOk = h >= 0.0f && h <= 100.0f;
+  if (temperatureOk) r.temp = t;
+  if (humidityOk) r.hum = h;
+  return temperatureOk && humidityOk;
+}
+
+constexpr bool warmupComplete(bool latched, uint32_t now, uint32_t start, uint32_t interval) {
+  return latched || uint32_t(now - start) >= interval;
+}
+
 struct Binding {
   uint8_t address[6];
   char room[16];

@@ -1,0 +1,216 @@
+{
+  "checks": {
+    "budget": {
+      "elapsed_s": 1.1412,
+      "result": {
+        "active_after_cap": 3,
+        "charges": {
+          "incident": 6,
+          "telemetry": 54
+        },
+        "daily_stops": 9,
+        "lock_fail_closed": true,
+        "queue": {
+          "dead": 0,
+          "deferred": 66,
+          "pending": 1
+        },
+        "quota_paused": "daily_budget",
+        "reserve_stops": 26
+      }
+    },
+    "changed_baseline": {
+      "elapsed_s": 0.177,
+      "result": {
+        "after_reference_loss": {
+          "continuous": "WARNING",
+          "reopened": "UNKNOWN"
+        },
+        "falling": {
+          "active": 0,
+          "close_s": 8,
+          "effective": "hybrid",
+          "end_health": "HEALTHY"
+        },
+        "unknown": {
+          "active": 1,
+          "close_s": null,
+          "effective": "rule",
+          "end_health": "DEGRADED"
+        }
+      }
+    },
+    "contention": {
+      "elapsed_s": 1.1638,
+      "result": {
+        "prior_incident_recovered": true,
+        "second_writer_denied_ms": 1125.53
+      }
+    },
+    "interruption": {
+      "elapsed_s": 1.4723,
+      "result": {
+        "committed": {
+          "active": 1,
+          "before": 24,
+          "child_exit": 72,
+          "restored": 27,
+          "unique_after_replay": 27
+        },
+        "received": {
+          "active": 1,
+          "before": 24,
+          "child_exit": 73,
+          "restored": 27,
+          "unique_after_replay": 27
+        },
+        "staged": {
+          "active": 1,
+          "before": 24,
+          "child_exit": 71,
+          "restored": 24,
+          "unique_after_replay": 27
+        }
+      }
+    },
+    "loss_and_worker": {
+      "elapsed_s": 1.9279,
+      "result": {
+        "blocked_interval_s": 0.1838,
+        "calls": 140,
+        "drain_s": 1.6359,
+        "identical_decisions": 120,
+        "manual_resumes": 2,
+        "mock_acks_s": 84.35,
+        "queue": {
+          "dead": 0,
+          "deferred": 134,
+          "pending": 4
+        },
+        "rate_limit": 100,
+        "unique": 138
+      }
+    },
+    "pacing": {
+      "elapsed_s": 12.1311,
+      "result": {
+        "acknowledged": 12,
+        "configured_rate": 3,
+        "outstanding": 15,
+        "poll_bursts": 13,
+        "polls_per_burst": 3,
+        "started": 13,
+        "starts_per_elapsed_s": 1.0,
+        "wall_s": 12.003
+      }
+    },
+    "reboot": {
+      "elapsed_s": 0.2094,
+      "result": {
+        "duplicate_late_out_of_order_ignored": [
+          true,
+          true,
+          true
+        ],
+        "old_seq1_indistinguishable_from_restart": true,
+        "reboot": [
+          {
+            "first_critical_delay_s": 2,
+            "ignored": 1,
+            "prior_head": 1,
+            "restart_reason": false
+          },
+          {
+            "first_critical_delay_s": 4,
+            "ignored": 2,
+            "prior_head": 2,
+            "restart_reason": false
+          },
+          {
+            "first_critical_delay_s": 20,
+            "ignored": 10,
+            "prior_head": 10,
+            "restart_reason": false
+          },
+          {
+            "first_critical_delay_s": 64,
+            "ignored": 32,
+            "prior_head": 32,
+            "restart_reason": false
+          },
+          {
+            "first_critical_delay_s": 128,
+            "ignored": 64,
+            "prior_head": 64,
+            "restart_reason": false
+          },
+          {
+            "first_critical_delay_s": 130,
+            "ignored": 65,
+            "prior_head": 65,
+            "restart_reason": false
+          },
+          {
+            "first_critical_delay_s": 0,
+            "ignored": 0,
+            "prior_head": 66,
+            "restart_reason": true
+          },
+          {
+            "first_critical_delay_s": 0,
+            "ignored": 0,
+            "prior_head": 80,
+            "restart_reason": true
+          },
+          {
+            "first_critical_delay_s": 0,
+            "ignored": 0,
+            "prior_head": 128,
+            "restart_reason": true
+          }
+        ]
+      }
+    },
+    "retry": {
+      "elapsed_s": 0.0214,
+      "result": {
+        "acknowledged": 1,
+        "attempts": 2,
+        "deferred": 1,
+        "failures": 1,
+        "invalid_acks": 1,
+        "retries": 1,
+        "stale_results": 2
+      }
+    },
+    "security": {
+      "elapsed_s": 0.0465,
+      "result": {
+        "bad_pin_rule_fallback": true,
+        "changed_mode_policy_can_reopen": true,
+        "frame_classes": [
+          "malformed",
+          "malformed",
+          "malformed",
+          "invalid"
+        ],
+        "other_acquisition_denied": true,
+        "status_ttl_ms": 35000,
+        "wrong_source_and_room_rejected": 2
+      }
+    }
+  },
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "logical_cpus": 8,
+    "model_sha256": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "os": "Windows-11-10.0.26300-SP0",
+    "parent_cpu_s": 1.6094,
+    "parent_peak_mib": 56.51,
+    "psutil": "7.2.2",
+    "python": "3.13.14",
+    "ram_mib": 32305,
+    "synthetic": true,
+    "wall_s": 18.3052
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "python": {
+    "exit": 0,
+    "wall_s": 225.665,
+    "counts": [
+      "477 passed"
+    ],
+    "loopback_checks": 0,
+    "ports_released": false
+  }
+}

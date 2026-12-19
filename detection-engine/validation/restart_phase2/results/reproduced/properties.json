@@ -1,0 +1,48 @@
+{
+  "counts": {
+    "attribution_checks": 10494,
+    "critical_current_new": 15234,
+    "extra_sends": 22575,
+    "first_observed_with_prefix_loss": 2617,
+    "generations": 11818,
+    "lease_critical_evaluated": 15234,
+    "legacy_accepted_nonadvancing": 990,
+    "legacy_accepted_retired": 811,
+    "legacy_current_critical_ignored": 11098,
+    "legacy_current_critical_ignored_while_no_incident": 796,
+    "lost": 20269,
+    "nonadvancing": 42219,
+    "ordered_critical_evaluated": 15253,
+    "ordered_late_prior_boot_critical": 19,
+    "ordered_oracle_fresh": 98327,
+    "received": 140546,
+    "retired_before_new_epoch_observed": 144
+  },
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "elapsed_s": 5.3549,
+    "logical_cpus": 8,
+    "original_files_checked": 22,
+    "parent_cpu_s": 0.1562,
+    "parent_peak_mib": 46.89,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "synthetic": true
+  },
+  "finite": {
+    "decisions": 93750,
+    "legacy_disagreements": 27014,
+    "ordered_disagreements": 0,
+    "streams": 15625
+  },
+  "first_seed": 14270000,
+  "largest_worker_mib": 35.69,
+  "oracle_mismatches": 0,
+  "rooms": 3,
+  "scheduled": 138240,
+  "seeds": 480,
+  "ticks_per_room": 96,
+  "trace_fingerprint": "a4c7df4b96172eb229fd2d1fb5f65d656834566a7f3be9060d903f349217e2ce",
+  "worker_cpu_s": 14.562,
+  "workers": 3
+}

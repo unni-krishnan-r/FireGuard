@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" viewBox="0 0 960 432">
+<title id="t">Two different instants of freshness</title><desc id="d">30,000 seeded delay trials. Outcomes are disjoint. Delays are stress inputs, not field estimates. *Uses the simulation clock. Red rows passed the proof check before the receiver learned of a change.</desc>
+<rect width="100%" height="100%" fill="#f6f8fb"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="32" y="44" font-size="26" font-weight="700" fill="#213654" text-anchor="start">Two different instants of freshness</text>
+<text x="32" y="78" font-size="17" font-weight="400" fill="#213654" text-anchor="start">30,000 seeded delay trials. Outcomes are disjoint. Delays are stress inputs, not field estimates.</text>
+<text x="32" y="124" font-size="17" font-weight="400" fill="#213654" text-anchor="start">No current answer</text>
+<rect x="300" y="104" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="104" width="500.0000" height="26" fill="#213654" rx="2"/>
+<text x="922" y="125" font-size="19" font-weight="700" fill="#213654" text-anchor="end">16,830</text>
+<text x="32" y="176" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Expired or replaced</text>
+<rect x="300" y="156" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="156" width="92.0083" height="26" fill="#995203" rx="2"/>
+<text x="922" y="177" font-size="19" font-weight="700" fill="#995203" text-anchor="end">3,097</text>
+<text x="32" y="228" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Current on receipt*</text>
+<rect x="300" y="208" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="208" width="256.8627" height="26" fill="#04796e" rx="2"/>
+<text x="922" y="229" font-size="19" font-weight="700" fill="#04796e" text-anchor="end">8,646</text>
+<text x="32" y="280" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Hidden restart</text>
+<rect x="300" y="260" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="260" width="25.6387" height="26" fill="#b33733" rx="2"/>
+<text x="922" y="281" font-size="19" font-weight="700" fill="#b33733" text-anchor="end">863</text>
+<text x="32" y="332" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Hidden next sample</text>
+<rect x="300" y="312" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="312" width="16.7558" height="26" fill="#b33733" rx="2"/>
+<text x="922" y="333" font-size="19" font-weight="700" fill="#b33733" text-anchor="end">564</text>
+<text x="32" y="405" font-size="16" font-weight="400" fill="#213654" text-anchor="start">*Uses the simulation clock. Red rows passed the proof check before the receiver learned of a change.</text>
+</g></svg>

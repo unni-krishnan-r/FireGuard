@@ -1,0 +1,25 @@
+{
+  "offline": true,
+  "host_cpp17_static_asserts": "pass",
+  "target": "esp32:esp32:esp32",
+  "core": "3.3.0",
+  "fixture": "synthetic local registration",
+  "flashed": false,
+  "warning_each": "installed core legacy touch API",
+  "Room1": {
+    "exit": 0,
+    "wall_s": 82.4122,
+    "flash": 923115,
+    "ram": 43636,
+    "source_and_copy_sha256": "be7236a680b6670e4fd172496fc293b85db5ed7c20d49dfdc4aedab30bb11e24",
+    "bin_sha256": "f7ca62c85097eb0eedc6b9ad84b16c12cce4bdb696c2ab4fbd31d22c19bb37a6"
+  },
+  "MainUnit": {
+    "exit": 0,
+    "wall_s": 99.3611,
+    "flash": 908779,
+    "ram": 43564,
+    "source_and_copy_sha256": "0fd58ed6ea3d301d4cdeaf6d19c40d20e5677a9a811f23ace78e964404da8521",
+    "bin_sha256": "a25b0bfb63eed55d25702381fd7900f751e6ead175f900d173be34fb84d8dca2"
+  }
+}

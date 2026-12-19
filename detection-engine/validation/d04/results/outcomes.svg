@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 900" width="1080" height="900" role="img" font-family="Segoe UI,Arial,sans-serif"><title>Where additional review helps and where it adds noise</title><desc>Each row covers 240 room streams. Repeated fire has 480 intervals. A new review must start inside the interval.</desc>
+<rect x="0" y="0" width="1080.00" height="900" fill="#ffffff"/>
+<text x="38" y="38" font-size="14" font-weight="700" fill="#007d70" text-anchor="start">FIREGUARD    /    D04    /    SYNTHETIC VALIDATION</text>
+<text x="38" y="83" font-size="30" font-weight="700" fill="#102942" text-anchor="start">Where additional review helps and where it adds noise</text>
+<text x="38" y="117" font-size="17" font-weight="400" fill="#435c71" text-anchor="start">Each row covers 240 room streams. Repeated fire has 480 intervals. A new review must start inside the interval.</text>
+<rect x="40" y="143" width="24.00" height="10" fill="#2457a4"/>
+<text x="74" y="154" font-size="16" font-weight="600" fill="#102942" text-anchor="start">Rule review</text>
+<rect x="230" y="143" width="24.00" height="10" fill="#007d70"/>
+<text x="264" y="154" font-size="16" font-weight="600" fill="#102942" text-anchor="start">Hybrid review</text>
+<text x="40" y="200" font-size="21" font-weight="700" fill="#102942" text-anchor="start">Hazard intervals matched</text>
+<text x="40" y="224" font-size="15" font-weight="400" fill="#435c71" text-anchor="start">Higher means more detections</text>
+<text x="575" y="200" font-size="21" font-weight="700" fill="#102942" text-anchor="start">Negative streams with a flag</text>
+<text x="575" y="224" font-size="15" font-weight="400" fill="#435c71" text-anchor="start">Higher means more review burden</text>
+<text x="40" y="264" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Rapid</text>
+<rect x="187" y="248" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="248" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="257" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="261" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="261" width="223.00" height="9" fill="#007d70"/>
+<text x="471" y="270" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="40" y="304" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Gradual</text>
+<rect x="187" y="288" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="288" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="297" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="301" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="301" width="223.00" height="9" fill="#007d70"/>
+<text x="471" y="310" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="40" y="344" font-size="16" font-weight="400" fill="#102942" text-anchor="start">20 s loss</text>
+<rect x="187" y="328" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="328" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="337" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="341" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="341" width="223.00" height="9" fill="#007d70"/>
+<text x="471" y="350" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="40" y="384" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Late packets</text>
+<rect x="187" y="368" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="368" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="377" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="381" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="381" width="223.00" height="9" fill="#007d70"/>
+<text x="471" y="390" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="40" y="424" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Optical reversed</text>
+<rect x="187" y="408" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="408" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="417" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="421" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="421" width="223.00" height="9" fill="#007d70"/>
+<text x="471" y="430" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="40" y="464" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Noisy</text>
+<rect x="187" y="448" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="448" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="457" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="461" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="461" width="223.00" height="9" fill="#007d70"/>
+<text x="471" y="470" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="40" y="504" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Hot baseline</text>
+<rect x="187" y="488" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="488" width="223.00" height="9" fill="#2457a4"/>
+<text x="471" y="497" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="187" y="501" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="501" width="222.07" height="9" fill="#007d70"/>
+<text x="471" y="510" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">99.6%</text>
+<text x="40" y="544" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Repeated</text>
+<rect x="187" y="528" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="528" width="204.88" height="9" fill="#2457a4"/>
+<text x="471" y="537" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">91.9%</text>
+<rect x="187" y="541" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="541" width="204.88" height="9" fill="#007d70"/>
+<text x="471" y="550" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">91.9%</text>
+<text x="40" y="584" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Weak</text>
+<rect x="187" y="568" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="568" width="192.34" height="9" fill="#2457a4"/>
+<text x="471" y="577" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">86.2%</text>
+<rect x="187" y="581" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="581" width="208.13" height="9" fill="#007d70"/>
+<text x="471" y="590" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">93.3%</text>
+<text x="40" y="624" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Gas only</text>
+<rect x="187" y="608" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="608" width="123.58" height="9" fill="#2457a4"/>
+<text x="471" y="617" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">55.4%</text>
+<rect x="187" y="621" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="621" width="124.51" height="9" fill="#007d70"/>
+<text x="471" y="630" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">55.8%</text>
+<text x="40" y="664" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Heat only</text>
+<rect x="187" y="648" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="648" width="70.62" height="9" fill="#2457a4"/>
+<text x="471" y="657" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">31.7%</text>
+<rect x="187" y="661" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="661" width="72.48" height="9" fill="#007d70"/>
+<text x="471" y="670" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">32.5%</text>
+<text x="40" y="704" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Invalid RH</text>
+<rect x="187" y="688" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="688" width="70.62" height="9" fill="#2457a4"/>
+<text x="471" y="697" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">31.7%</text>
+<rect x="187" y="701" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="701" width="70.62" height="9" fill="#007d70"/>
+<text x="471" y="710" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">31.7%</text>
+<text x="40" y="744" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Gas remains</text>
+<rect x="187" y="728" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="728" width="24.16" height="9" fill="#2457a4"/>
+<text x="471" y="737" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">10.8%</text>
+<rect x="187" y="741" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="741" width="24.16" height="9" fill="#007d70"/>
+<text x="471" y="750" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">10.8%</text>
+<text x="40" y="784" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Full outage</text>
+<rect x="187" y="768" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="768" width="0.00" height="9" fill="#2457a4"/>
+<text x="471" y="777" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">0.0%</text>
+<rect x="187" y="781" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="187" y="781" width="0.00" height="9" fill="#007d70"/>
+<text x="471" y="790" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">0.0%</text>
+<text x="575" y="264" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Normal</text>
+<rect x="722" y="248" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="248" width="0.00" height="9" fill="#2457a4"/>
+<text x="1006" y="257" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">0.0%</text>
+<rect x="722" y="261" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="261" width="0.00" height="9" fill="#007d70"/>
+<text x="1006" y="270" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">0.0%</text>
+<text x="575" y="304" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Optical rail</text>
+<rect x="722" y="288" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="288" width="0.00" height="9" fill="#2457a4"/>
+<text x="1006" y="297" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">0.0%</text>
+<rect x="722" y="301" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="301" width="0.00" height="9" fill="#007d70"/>
+<text x="1006" y="310" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">0.0%</text>
+<text x="575" y="344" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Drift</text>
+<rect x="722" y="328" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="328" width="0.00" height="9" fill="#2457a4"/>
+<text x="1006" y="337" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">0.0%</text>
+<rect x="722" y="341" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="341" width="58.54" height="9" fill="#007d70"/>
+<text x="1006" y="350" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">26.2%</text>
+<text x="575" y="384" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Steam</text>
+<rect x="722" y="368" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="368" width="110.57" height="9" fill="#2457a4"/>
+<text x="1006" y="377" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">49.6%</text>
+<rect x="722" y="381" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="381" width="156.10" height="9" fill="#007d70"/>
+<text x="1006" y="390" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">70.0%</text>
+<text x="575" y="424" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Cooking</text>
+<rect x="722" y="408" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="408" width="167.25" height="9" fill="#2457a4"/>
+<text x="1006" y="417" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">75.0%</text>
+<rect x="722" y="421" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="421" width="223.00" height="9" fill="#007d70"/>
+<text x="1006" y="430" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="575" y="464" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Transient</text>
+<rect x="722" y="448" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="448" width="0.00" height="9" fill="#2457a4"/>
+<text x="1006" y="457" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">0.0%</text>
+<rect x="722" y="461" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="461" width="223.00" height="9" fill="#007d70"/>
+<text x="1006" y="470" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<text x="575" y="504" font-size="16" font-weight="400" fill="#102942" text-anchor="start">Gas rail</text>
+<rect x="722" y="488" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="488" width="223.00" height="9" fill="#2457a4"/>
+<text x="1006" y="497" font-size="13" font-weight="600" fill="#2457a4" text-anchor="end">100.0%</text>
+<rect x="722" y="501" width="223.00" height="9" fill="#e6edf4"/>
+<rect x="722" y="501" width="223.00" height="9" fill="#007d70"/>
+<text x="1006" y="510" font-size="13" font-weight="600" fill="#007d70" text-anchor="end">100.0%</text>
+<rect x="570" y="550" width="470.00" height="197" fill="#eff5f8"/>
+<text x="592" y="584" font-size="17" font-weight="400" fill="#435c71" text-anchor="start">Net additional matched intervals</text>
+<text x="592" y="625" font-size="32" font-weight="700" fill="#102942" text-anchor="start">+19</text>
+<text x="592" y="669" font-size="17" font-weight="400" fill="#435c71" text-anchor="start">Extra negative streams flagged</text>
+<text x="592" y="710" font-size="32" font-weight="700" fill="#102942" text-anchor="start">+412</text>
+<text x="40" y="847" font-size="16" font-weight="400" fill="#435c71" text-anchor="start">Gas rail is a fault challenge. A critical override here is intentional. WATCH alone does not count as rule review.</text>
+<text x="40" y="874" font-size="16" font-weight="400" fill="#435c71" text-anchor="start">The scenarios are deliberately balanced by family and do not estimate real-world incidence or alarm accuracy.</text>
+</svg>

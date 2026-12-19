@@ -1,0 +1,89 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 38.0312,
+    "peak_mib": 61.98,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 51.2892
+  },
+  "first_loss": {
+    "confirmed_readings": 1170,
+    "durable_heads": 5,
+    "first_delivered_critical": 130,
+    "first_lost": 1,
+    "heads": 130,
+    "misses": 0,
+    "proof_delay_s": 0.02
+  },
+  "original": {
+    "confirmed_readings": 1300,
+    "durable_heads": 5,
+    "first_delivered_critical": 130,
+    "first_lost": 0,
+    "heads": 130,
+    "misses": 0,
+    "proof_delay_s": 0.02
+  },
+  "partition": {
+    "cleared_with_unresolved": false,
+    "immediate_advisories": 10,
+    "no_proof_burst_confirmed": 0,
+    "reconnect_current_critical": 1,
+    "recovered": 10
+  },
+  "profile": {
+    "backlog": 16350,
+    "identical_snapshots_and_advice": 16200,
+    "latency_ms": {
+      "legacy": {
+        "100": 7.1875,
+        "50": 0.6462,
+        "95": 0.9147,
+        "99": 2.365
+      },
+      "signal": {
+        "100": 6.0302,
+        "50": 0.4201,
+        "95": 0.6331,
+        "99": 1.6708
+      },
+      "verified": {
+        "100": 11.8494,
+        "50": 0.7474,
+        "95": 1.0976,
+        "99": 3.5216
+      }
+    },
+    "opens": 36,
+    "paired": 16200,
+    "reopen_s": 0.4861,
+    "sampled_storage_bytes": {
+      "legacy": 19738624,
+      "legacy-wal": 4177712,
+      "verified": 19918848,
+      "verified-wal": 4194192
+    },
+    "simulated_hours": 3
+  },
+  "storms": {
+    "advice_failures": 0,
+    "close": 3,
+    "closure_q": 303,
+    "escalations": 3,
+    "open": 3,
+    "receiver_reopens": 63,
+    "simultaneous_resets": 256
+  },
+  "stuck": {
+    "advice_failures": 0,
+    "close": 0,
+    "closure_q": null,
+    "escalations": 3,
+    "open": 3,
+    "receiver_reopens": 63,
+    "simultaneous_resets": 256
+  }
+}

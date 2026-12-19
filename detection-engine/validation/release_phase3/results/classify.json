@@ -1,0 +1,32 @@
+{
+  "counts": {
+    "bodies": 250,
+    "cause_pending": 246,
+    "cause_superseded": 4,
+    "current_ahead_open": 1,
+    "current_ahead_passed": 186,
+    "current_behind_passed": 2,
+    "no_later_head": 41,
+    "occurrences": 293,
+    "passed": 209,
+    "retired_ahead_passed": 19,
+    "retired_behind_passed": 2,
+    "tail_ahead_open": 35,
+    "tail_behind_open": 5
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.3125,
+    "peak_mib": 53.2,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 57.2651
+  },
+  "first_seed": 14270000,
+  "peak_worker_mib": 46.04,
+  "replay_cpu_s": 130.109,
+  "seeds": 480,
+  "workers": 3
+}

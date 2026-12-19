@@ -1,0 +1,33 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.3594,
+    "peak_mib": 84.9,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 0.391
+  },
+  "fake_documents": 2,
+  "live": false,
+  "metadata_documents": 0,
+  "negative_gates": 7,
+  "probe_calls": [
+    "get",
+    "get",
+    "create",
+    "get",
+    "get",
+    "create",
+    "update",
+    "get"
+  ],
+  "refused_after_lost_ack": true,
+  "refused_occupied": true,
+  "reservations": {
+    "marker": 2,
+    "status": 2
+  },
+  "roles_in_order": true
+}

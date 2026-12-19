@@ -1,0 +1,32 @@
+{
+  "counts": {
+    "arrivals": 140546,
+    "critical_arrivals": 21721,
+    "critical_verified": 15012,
+    "historical_proof_rejections": 1824,
+    "journal_occurrences": 21721,
+    "no_current_response": 1824,
+    "old_advancing_retired": 144,
+    "old_advancing_retired_critical": 19,
+    "reopens": 480,
+    "unique_critical_bodies": 18300,
+    "unresolved_after_reopen": 250,
+    "verified": 96596,
+    "verified_retired": 0
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.2188,
+    "peak_mib": 53.08,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 46.0068
+  },
+  "first_seed": 14270000,
+  "peak_worker_mib": 46.12,
+  "seeds": 480,
+  "worker_cpu_s": 102.5156,
+  "workers": 3
+}

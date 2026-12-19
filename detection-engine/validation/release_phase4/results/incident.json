@@ -1,0 +1,150 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 73.1719,
+    "peak_mib": 53.25,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 84.8426
+  },
+  "first_lost": {
+    "confirmed_readings": 1170,
+    "durable_heads": 5,
+    "first_delivered_critical": 130,
+    "first_lost": 1,
+    "heads": 130,
+    "misses": 0,
+    "proof_delay_s": 0.02
+  },
+  "full": {
+    "confirmed_readings": 1300,
+    "durable_heads": 5,
+    "first_delivered_critical": 130,
+    "first_lost": 0,
+    "heads": 130,
+    "misses": 0,
+    "proof_delay_s": 0.02
+  },
+  "original_witness": {
+    "control": {
+      "at_receipt_active": 1,
+      "closed": false,
+      "final_safe_q": 5,
+      "later_same_incident": true,
+      "unobserved_restart": false
+    },
+    "hidden": {
+      "at_receipt_active": 1,
+      "closed": false,
+      "final_safe_q": 5,
+      "later_same_incident": true,
+      "unobserved_restart": true
+    },
+    "visible": {
+      "at_receipt_active": 1,
+      "closed": false,
+      "final_safe_q": 5,
+      "later_same_incident": true,
+      "unobserved_restart": false
+    }
+  },
+  "simultaneous": {
+    "accepted": 3072,
+    "duplicate_refused": 3072,
+    "opens": 3,
+    "reopens": 31,
+    "simultaneous": 1023
+  },
+  "timing": {
+    "410401": {
+      "counts": {
+        "critical_confirmed": 60000,
+        "guarded_historical_close": 4027,
+        "new_after_retirement": 4032,
+        "q5_hidden_timely": 40441,
+        "q5_late_rejected": 2416,
+        "q5_split": 0,
+        "q5_visible": 7143,
+        "q6_hidden_timely": 4027,
+        "q6_late_rejected": 259,
+        "q6_visible": 714,
+        "q7_hidden_timely": 4032,
+        "q7_late_rejected": 253,
+        "q7_visible": 715,
+        "trials": 60000
+      },
+      "examples": {
+        "q5_hidden_timely": {
+          "closed": false,
+          "index": 1,
+          "receipt_ms": 677,
+          "reset_ms": 512,
+          "seed": 410401,
+          "sign_ms": 354
+        },
+        "q6_hidden_timely": {
+          "closed": true,
+          "index": 50000,
+          "receipt_ms": 847,
+          "reset_ms": 678,
+          "seed": 410401,
+          "sign_ms": 307
+        },
+        "q7_hidden_timely": {
+          "closed": true,
+          "index": 50003,
+          "receipt_ms": 881,
+          "reset_ms": 463,
+          "seed": 410401,
+          "sign_ms": 94
+        }
+      }
+    },
+    "410402": {
+      "counts": {
+        "critical_confirmed": 60000,
+        "guarded_historical_close": 4043,
+        "new_after_retirement": 4033,
+        "q5_hidden_timely": 40314,
+        "q5_late_rejected": 2543,
+        "q5_split": 0,
+        "q5_visible": 7143,
+        "q6_hidden_timely": 4043,
+        "q6_late_rejected": 243,
+        "q6_visible": 714,
+        "q7_hidden_timely": 4033,
+        "q7_late_rejected": 252,
+        "q7_visible": 715,
+        "trials": 60000
+      },
+      "examples": {
+        "q5_hidden_timely": {
+          "closed": false,
+          "index": 1,
+          "receipt_ms": 364,
+          "reset_ms": 178,
+          "seed": 410402,
+          "sign_ms": 60
+        },
+        "q6_hidden_timely": {
+          "closed": true,
+          "index": 50000,
+          "receipt_ms": 856,
+          "reset_ms": 614,
+          "seed": 410402,
+          "sign_ms": 242
+        },
+        "q7_hidden_timely": {
+          "closed": true,
+          "index": 50003,
+          "receipt_ms": 845,
+          "reset_ms": 512,
+          "seed": 410402,
+          "sign_ms": 308
+        }
+      }
+    }
+  }
+}

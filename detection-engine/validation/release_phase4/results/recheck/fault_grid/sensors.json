@@ -1,0 +1,103 @@
+{
+  "axes": [
+    [
+      "26",
+      "47",
+      "66",
+      "nan",
+      "inf",
+      "-inf",
+      "80.01"
+    ],
+    [
+      "55",
+      "nan",
+      "inf",
+      "100.01",
+      "-0.02"
+    ],
+    [
+      "310",
+      "980",
+      "2200",
+      "-1",
+      "-2",
+      "4096",
+      "0",
+      "4095"
+    ],
+    [
+      "1850",
+      "1000",
+      "2800",
+      "-1",
+      "-2",
+      "4096",
+      "0",
+      "4095"
+    ]
+  ],
+  "environment": {
+    "cores": 8,
+    "cpu_s": 8.5,
+    "peak_mib": 47.62,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 8.857
+  },
+  "grid": {
+    "counts": {
+      "1_bad_channels": 2940,
+      "2_bad_channels": 5442,
+      "3_bad_channels": 3744,
+      "4_bad_channels": 864,
+      "active_entry": 6495,
+      "at_least_one_invalid": 11712,
+      "at_least_one_missing": 6384,
+      "fault_observations": 38970,
+      "histories": 12990,
+      "immediate_critical_histories": 2265,
+      "inactive_entry": 6495,
+      "stale_controls": 38970
+    },
+    "inactive_noncritical": {
+      "UNKNOWN": 2724,
+      "WARNING": 199,
+      "WATCH": 1307
+    }
+  },
+  "intermittent": {
+    "4602401": {
+      "boot": 364,
+      "clean_recoveries": 120,
+      "gap": 341,
+      "held_observations": 3607,
+      "histories": 180,
+      "same": 372,
+      "silence": 363,
+      "unknown_still_held": 60
+    },
+    "4602402": {
+      "boot": 314,
+      "clean_recoveries": 120,
+      "gap": 356,
+      "held_observations": 3578,
+      "histories": 180,
+      "same": 396,
+      "silence": 374,
+      "unknown_still_held": 60
+    }
+  },
+  "stuck": {
+    "obvious_before_recovery": {
+      "close_q": null,
+      "stuck_flag_q": 10
+    },
+    "plausible_until_stuck": {
+      "close_q": 6,
+      "stuck_flag_q": 10
+    }
+  }
+}

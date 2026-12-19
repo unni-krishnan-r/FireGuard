@@ -1,0 +1,319 @@
+{
+  "dense": {
+    "24": {
+      "close": 72,
+      "evaluations": 129600,
+      "hot": 216,
+      "open": 72,
+      "provisional": 72,
+      "restarts": 9
+    },
+    "72": {
+      "close": 216,
+      "evaluations": 388800,
+      "hot": 648,
+      "open": 216,
+      "provisional": 216,
+      "restarts": 33
+    },
+    "168": {
+      "close": 504,
+      "evaluations": 907200,
+      "hot": 1512,
+      "open": 504,
+      "provisional": 504,
+      "restarts": 81
+    },
+    "720": {
+      "close": 2160,
+      "evaluations": 3888000,
+      "hot": 6480,
+      "open": 2160,
+      "provisional": 2160,
+      "restarts": 357
+    }
+  },
+  "environment": {
+    "cores": 8,
+    "cpu_s": 51.4375,
+    "peak_mib": 52.63,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 375.7162
+  },
+  "first_seed": 401172,
+  "model": "dense verified order plus Monitor only, sparse is authenticated SQLite",
+  "rooms": [
+    {
+      "24": {
+        "counts": {
+          "close": 24,
+          "evaluations": 43200,
+          "hot": 72,
+          "open": 24,
+          "provisional": 24,
+          "restarts": 3
+        },
+        "cpu_s": 4.5,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 0.8707,
+          "50": 0.09,
+          "95": 0.2165,
+          "99": 0.3325
+        },
+        "timed": 216
+      },
+      "72": {
+        "counts": {
+          "close": 72,
+          "evaluations": 129600,
+          "hot": 216,
+          "open": 72,
+          "provisional": 72,
+          "restarts": 11
+        },
+        "cpu_s": 14.67,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 0.9897,
+          "50": 0.093,
+          "95": 0.2287,
+          "99": 0.3979
+        },
+        "timed": 648
+      },
+      "168": {
+        "counts": {
+          "close": 168,
+          "evaluations": 302400,
+          "hot": 504,
+          "open": 168,
+          "provisional": 168,
+          "restarts": 27
+        },
+        "cpu_s": 37.48,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 29.5133,
+          "50": 0.1035,
+          "95": 0.2619,
+          "99": 0.4632
+        },
+        "timed": 1512
+      },
+      "720": {
+        "counts": {
+          "close": 720,
+          "evaluations": 1296000,
+          "hot": 2160,
+          "open": 720,
+          "provisional": 720,
+          "restarts": 119
+        },
+        "cpu_s": 162.12,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 29.5133,
+          "50": 0.1045,
+          "95": 0.2686,
+          "99": 0.5058
+        },
+        "timed": 6480
+      }
+    },
+    {
+      "24": {
+        "counts": {
+          "close": 24,
+          "evaluations": 43200,
+          "hot": 72,
+          "open": 24,
+          "provisional": 24,
+          "restarts": 3
+        },
+        "cpu_s": 4.41,
+        "peak_mib": 41.08,
+        "sampled_latency_ms": {
+          "100": 0.8079,
+          "50": 0.0888,
+          "95": 0.2199,
+          "99": 0.3364
+        },
+        "timed": 216
+      },
+      "72": {
+        "counts": {
+          "close": 72,
+          "evaluations": 129600,
+          "hot": 216,
+          "open": 72,
+          "provisional": 72,
+          "restarts": 11
+        },
+        "cpu_s": 14.59,
+        "peak_mib": 41.08,
+        "sampled_latency_ms": {
+          "100": 0.9168,
+          "50": 0.0933,
+          "95": 0.2765,
+          "99": 0.366
+        },
+        "timed": 648
+      },
+      "168": {
+        "counts": {
+          "close": 168,
+          "evaluations": 302400,
+          "hot": 504,
+          "open": 168,
+          "provisional": 168,
+          "restarts": 27
+        },
+        "cpu_s": 37.59,
+        "peak_mib": 41.08,
+        "sampled_latency_ms": {
+          "100": 13.5479,
+          "50": 0.1036,
+          "95": 0.2896,
+          "99": 0.4874
+        },
+        "timed": 1512
+      },
+      "720": {
+        "counts": {
+          "close": 720,
+          "evaluations": 1296000,
+          "hot": 2160,
+          "open": 720,
+          "provisional": 720,
+          "restarts": 119
+        },
+        "cpu_s": 163.14,
+        "peak_mib": 41.08,
+        "sampled_latency_ms": {
+          "100": 13.5479,
+          "50": 0.105,
+          "95": 0.2748,
+          "99": 0.4925
+        },
+        "timed": 6480
+      }
+    },
+    {
+      "24": {
+        "counts": {
+          "close": 24,
+          "evaluations": 43200,
+          "hot": 72,
+          "open": 24,
+          "provisional": 24,
+          "restarts": 3
+        },
+        "cpu_s": 6.28,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 0.6093,
+          "50": 0.1306,
+          "95": 0.2813,
+          "99": 0.4635
+        },
+        "timed": 216
+      },
+      "72": {
+        "counts": {
+          "close": 72,
+          "evaluations": 129600,
+          "hot": 216,
+          "open": 72,
+          "provisional": 72,
+          "restarts": 11
+        },
+        "cpu_s": 17.38,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 0.6093,
+          "50": 0.1118,
+          "95": 0.2441,
+          "99": 0.3779
+        },
+        "timed": 648
+      },
+      "168": {
+        "counts": {
+          "close": 168,
+          "evaluations": 302400,
+          "hot": 504,
+          "open": 168,
+          "provisional": 168,
+          "restarts": 27
+        },
+        "cpu_s": 38.33,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 21.2771,
+          "50": 0.1083,
+          "95": 0.237,
+          "99": 0.4635
+        },
+        "timed": 1512
+      },
+      "720": {
+        "counts": {
+          "close": 720,
+          "evaluations": 1296000,
+          "hot": 2160,
+          "open": 720,
+          "provisional": 720,
+          "restarts": 119
+        },
+        "cpu_s": 175.53,
+        "peak_mib": 41.02,
+        "sampled_latency_ms": {
+          "100": 21.2771,
+          "50": 0.1225,
+          "95": 0.2705,
+          "99": 0.562
+        },
+        "timed": 6480
+      }
+    }
+  ],
+  "sparse": {
+    "24": {
+      "active": 3,
+      "db_bytes": 1208320,
+      "dead": 0,
+      "deferred": 783,
+      "pending": 12,
+      "unresolved": 72
+    },
+    "72": {
+      "active": 3,
+      "db_bytes": 3432448,
+      "dead": 0,
+      "deferred": 2367,
+      "pending": 12,
+      "unresolved": 216
+    },
+    "168": {
+      "active": 3,
+      "db_bytes": 7868416,
+      "dead": 0,
+      "deferred": 5535,
+      "pending": 12,
+      "unresolved": 504
+    },
+    "720": {
+      "active": 3,
+      "db_bytes": 33411072,
+      "dead": 0,
+      "deferred": 23751,
+      "pending": 12,
+      "unresolved": 2160
+    }
+  },
+  "workers": 2
+}

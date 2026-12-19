@@ -41,8 +41,11 @@ class Config:
     continuity: bool = False
     review_policy: str = "original"
     binding: Binding | None = None
+    protect_telemetry: bool = False
 
     def __post_init__(self):
+        if type(self.protect_telemetry) is not bool:
+            raise ValueError("invalid telemetry policy")
         if self.binding is not None and (not isinstance(self.binding, Binding) or not self.continuity):
             raise ValueError("session binding requires v2 continuity")
         if type(self.continuity) is not bool or self.continuity and self.database is None:
@@ -108,7 +111,7 @@ def replay_file(path: Path, interval: float = 2, *, source: Source) -> Iterator[
 
 def serial_inputs(cfg: Config, port: str, source: Source, rooms: tuple[str, ...],
                   *, opener, clock=monotonic, origin: float = 0, delay=.5,
-                  status=None) -> Iterator[Input]:
+                  status=None, outbound=None) -> Iterator[Input]:
     """One reader. Keep framing boundaries separate from serial timeouts."""
     from datetime import UTC, datetime
     if (len(rooms) > cfg.settings.capacity or len(set(rooms)) != len(rooms)
@@ -126,7 +129,8 @@ def serial_inputs(cfg: Config, port: str, source: Source, rooms: tuple[str, ...]
             status(reason)
 
     with closing(serial_chunks(port, cfg.baud, cfg.timeout, cfg.retries,
-                               opener=opener, heartbeat=True, delay=delay, status=update)) as chunks:
+                               opener=opener, heartbeat=True, delay=delay, status=update,
+                               outbound=outbound)) as chunks:
         for chunk in chunks:
             at = origin + clock() - start
             if chunk is None:
@@ -135,9 +139,13 @@ def serial_inputs(cfg: Config, port: str, source: Source, rooms: tuple[str, ...]
                 yield Input(source, at, Event(Kind.DISCONNECT, link))
             else:
                 for raw in framer.feed(chunk):
+                    if outbound and isinstance(raw, str) and raw.startswith("DATA3,"):
+                        yield Input(source, origin + clock() - start, Event(Kind.DIAGNOSTIC, "FG3"),
+                                    raw=raw)
+                        continue
                     item = parse_line(raw) if isinstance(raw, str) else raw
                     event = validate(item, source, datetime.now(UTC)) if isinstance(item, Values) else item
-                    if event.reading and len(watched) < cfg.settings.capacity:
+                    if not outbound and event.reading and len(watched) < cfg.settings.capacity:
                         watched[event.reading.room] = None
                     # Only a validated DATA grammar and compatible room can be
                     # retained. Never copy arbitrary device console text.
@@ -150,7 +158,7 @@ def serial_inputs(cfg: Config, port: str, source: Source, rooms: tuple[str, ...]
 class Runtime:
     """Lossless producer backpressure. Fail closed on capacity/storage failures."""
 
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Config, *, _proof_keys=None, _reviewers=None):
         self.cfg = cfg
         self.monitor = Monitor(cfg.settings)
         self.queue = deque()
@@ -179,6 +187,12 @@ class Runtime:
                 from .outbox_v2 import ContinuityStore
                 store = ContinuityStore
             options = {"binding": cfg.binding} if cfg.binding else {}
+            if _proof_keys is not None:
+                from .proof_store import ProofStore
+                store = ProofStore
+                policy = (cfg.mode, cfg.review_policy, model.pin if model else None, cfg.telemetry_every)
+                options.update(keys=_proof_keys, reviewers=_reviewers,
+                               policy=policy + ((True,) if cfg.protect_telemetry else ()))
             self.store = store(cfg.database, self.monitor, cfg.outbox_limit, **options) if cfg.database else None
         except Exception:
             LOG.error(encode({"event": "checkpoint_startup_failed"}))
@@ -308,7 +322,7 @@ class Runtime:
                 self._fail("room_capacity" if isinstance(exc, OverflowError) else "processing_error")
             raise
 
-    def _process(self, item: Input):
+    def _process(self, item: Input, *, verified_order=None, review_hold=False, requested_at=None):
         event = item.event
         reading = event.reading if event else None
         binding = self.cfg.binding
@@ -339,7 +353,8 @@ class Runtime:
             if reading.source != item.source:
                 raise ValueError("source mismatch")
             key = item.source, reading.room
-            snap = self.monitor.observe(event, item.at)
+            snap = self.monitor.observe(event, item.at, verified_order=verified_order,
+                                        review_hold=review_hold, requested_at=requested_at)
         elif item.silent_room:
             if not ROOM.fullmatch(item.silent_room) or len(item.silent_room) > 15:
                 raise ValueError("invalid heartbeat room")
@@ -370,6 +385,9 @@ class Runtime:
             state = self.monitor.rooms[key]
             sample = bool(reading and self.cfg.telemetry_every and
                           reading.seq % self.cfg.telemetry_every == 0)
+            if self.cfg.protect_telemetry:
+                from .outbox_v2 import retain_sample
+                sample = retain_sample(reading, snap, self.cfg.telemetry_every)
             messages = list(envelopes(state, snap, reading, advice,
                                       getattr(self.advisor.model, "pin", None), sample))
             try:
@@ -396,6 +414,8 @@ class Runtime:
         if self.cfg.continuity:
             storage = self.store.status()
             storage["sync_paused"] = self.delivery.paused if self.delivery else None
+            if self.delivery:
+                storage["dispatch"] = self.delivery.progress()
             if self.delivery and self.delivery.priority_only and not self.delivery.paused:
                 storage["sync_paused"] = "priority_reserve"
             storage["sync_degraded"] |= bool(storage["sync_paused"])

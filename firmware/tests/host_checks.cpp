@@ -1,5 +1,15 @@
 // Compile with C++17 or newer. Synthetic inputs only. No runtime or device required.
 #include "FireGuardCommon.h"
+#include "FireGuardProof.h"
+
+constexpr bool allocations() {
+  fg3::Floor dst{};
+  return fg3::nextFloor({0, UINT64_MAX}, dst) && dst.value == 1 && dst.inverse == ~uint64_t(1)
+      && !fg3::nextFloor({1, 0}, dst) && !fg3::nextFloor({UINT64_MAX, 0}, dst)
+      && fg3::nextFloor({UINT64_MAX - 1, 1}, dst) && dst.value == UINT64_MAX;
+}
+static_assert(allocations() && sizeof(fg3::Frame) == 84 && sizeof(fg3::Request) == 68);
+static_assert(fg3::digit('a') == 10 && fg3::digit('A') < 0 && fg3::digit('9') == 9);
 
 constexpr bool registrationAndDelivery() {
   Binding table[MAX_ROOMS] = {};
@@ -70,3 +80,17 @@ constexpr bool retryPolicy() {
 
 static_assert(registrationAndDelivery(), "sender, room, queue and counter policy");
 static_assert(retryPolicy(), "bounded startup, timer wrap and recovery");
+
+constexpr bool independentFields() {
+  Reading r{};
+  r.hum = -1;
+  if (acceptDhtFields(r, 66, 101) || r.temp != 66 || r.hum != -1) return false;
+  r.temp = -99;
+  if (acceptDhtFields(r, -41, 59) || r.hum != 59 || r.temp != -99) return false;
+  return acceptDhtFields(r, 80, 100) && r.temp == 80 && r.hum == 100;
+}
+static_assert(independentFields(), "valid DHT sibling must survive range rejection");
+static_assert(!warmupComplete(false, 599999, 0, 600000) &&
+              warmupComplete(false, 600000, 0, 600000) &&
+              warmupComplete(true, 0, 0, 600000) &&
+              warmupComplete(false, 599999, UINT32_MAX, 600000), "warmup and wrap");

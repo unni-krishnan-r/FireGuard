@@ -36,6 +36,18 @@ export type RuntimeReport = {
   pending: number|null; deferred: number|null; dead: number|null
 }
 
+// Once a report expires, a wall-clock correction must not resurrect it in this page.
+export function statusClock(wall = Date.now, elapsed = () => performance.now()) {
+  let anchor = elapsed()
+  let floor = wall()
+  return () => {
+    const next = elapsed()
+    floor = Math.max(wall(), floor + Math.max(0, next - anchor))
+    anchor = next
+    return floor
+  }
+}
+
 export function statusState(session:Session, report:RuntimeReport|undefined, confirmed:boolean, now:number) {
   if (!report || report.schema !== 'fireguard.status.v1' || !matches(session,report.binding) ||
       !Number.isSafeInteger(report.updated_ms) || report.updated_ms > now + 2000 ||
@@ -68,7 +80,20 @@ const health = ['STARTUP', 'HEALTHY', 'DEGRADED', 'STALE', 'OFFLINE', 'RECOVERIN
 const identifier = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)
 type Point = { at: number; room: string }
 export type Reading = Point & { kind: 'telemetry'; temp: number | null; humidity: number | null; mq2: number | null; optical: number | null }
-export type Transition = Point & { kind: 'incident' | 'health' | 'severity'; severity: string; health: string; action: string; incident: string | null }
+export type Transition = Point & { kind: 'incident' | 'health' | 'severity'; severity: string; health: string; action: string; incident: string | null; caution?: string }
+
+// Interpret only known v1 reason codes. Do not render free-form source text.
+export function recoveryCaution(reasons: unknown, health: string) {
+  const codes = Array.isArray(reasons) ? reasons : []
+  if (codes.includes('CRITICAL_EVIDENCE_UNRESOLVED')) return 'Critical evidence pending review'
+  if (codes.includes('RECOVERY_PROVISIONAL')) return 'Recovery pending confirmation'
+  if (codes.includes('RECOVERY_CORROBORATED')) return 'Recovery reported · continuity guarded'
+  if (codes.includes('INCIDENT_CONTINUED')) return 'Prior incident continues'
+  if (codes.includes('OPTICAL_POLARITY_UNKNOWN')) return 'Optical calibration required'
+  if (codes.includes('OPTICAL_DIRECTION_CONFLICT')) return 'Optical response inconsistent'
+  if (health === 'RECOVERING') return 'Recovery uncertain'
+  return undefined
+}
 export type Receipt = Reading | Transition
 
 function sensor(field: {quality: string; value: unknown} | undefined, low: number, high: number, adc = false) {
@@ -98,7 +123,8 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
       (p.incident_id !== null && !identifier(p.incident_id)) ||
       (kind === 'incident' && (!p.incident_id || !['open','escalate','close'].includes(p.action))))
     throw Error('Invalid transition')
-  return {kind, at, room, severity: p.severity, health: p.health, action: p.action, incident: p.incident_id}
+  return {kind, at, room, severity: p.severity, health: p.health, action: p.action, incident: p.incident_id,
+    caution: recoveryCaution(p.reasons, p.health)}
 }
 
 export function project(session: Session, receipts: Iterable<Receipt>) {
@@ -114,7 +140,8 @@ export function project(session: Session, receipts: Iterable<Receipt>) {
         history.push(event)
       } else {
         if (state?.at === event.at && (state.severity !== event.severity || state.health !== event.health ||
-            state.incident !== event.incident || state.action !== event.action)) throw Error('Ambiguous state')
+            state.incident !== event.incident || state.action !== event.action ||
+            state.caution !== event.caution)) throw Error('Ambiguous state')
         state = event
       }
     }

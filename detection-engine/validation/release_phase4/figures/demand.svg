@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 382" role="img">
+<title>Peak three-hour demand</title><desc>Ten loss patterns per policy. One marker included. No retries. The cap applies to the entire day.</desc>
+<rect width="100%" height="100%" fill="#f6f7fa"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#162e46">
+<text x="30" y="40" font-size="25" font-weight="650">Peak three-hour demand</text>
+<text x="30" y="68" font-size="16" font-weight="400">Ten loss patterns per policy. One marker included. No retries. The cap applies to the entire day.</text>
+<rect x="240" y="87" width="18" height="14" fill="#476b94"/>
+<text x="266" y="100" font-size="15" font-weight="650">Fixed 15 s reporting</text>
+<rect x="530" y="87" width="18" height="14" fill="#08796a"/>
+<text x="556" y="100" font-size="15" font-weight="650">Adaptive reporting</text>
+<text x="30" y="149" font-size="16" font-weight="650">All readings</text>
+<rect x="240" y="122" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="122" width="455.952" height="19" fill="#476b94"/>
+<text x="751" y="137" font-size="15" font-weight="400">19,150</text>
+<rect x="240" y="146" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="146" width="455.952" height="19" fill="#08796a"/>
+<text x="751" y="161" font-size="15" font-weight="400">19,150</text>
+<text x="30" y="223" font-size="16" font-weight="650">Protected, N = 2</text>
+<rect x="240" y="196" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="196" width="331.881" height="19" fill="#476b94"/>
+<text x="751" y="211" font-size="15" font-weight="400">13,939</text>
+<rect x="240" y="220" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="220" width="331.881" height="19" fill="#08796a"/>
+<text x="751" y="235" font-size="15" font-weight="400">13,939</text>
+<text x="30" y="297" font-size="16" font-weight="650">Protected, N = 30</text>
+<rect x="240" y="270" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="270" width="220.381" height="19" fill="#476b94"/>
+<text x="751" y="285" font-size="15" font-weight="400">9,256</text>
+<rect x="240" y="294" width="500" height="19" fill="#e2e9ef"/>
+<rect x="240" y="294" width="220.381" height="19" fill="#08796a"/>
+<text x="751" y="309" font-size="15" font-weight="400">9,256</text>
+<path d="M668.5714285714286 112 V329" stroke="#a63620" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="601.5714285714286" y="360" font-size="15" font-weight="650">18,000 local cap</text>
+</g></svg>

@@ -1,0 +1,11 @@
+{
+  "continuity": {
+    "exit": 0,
+    "wall_s": 233.267,
+    "counts": [
+      "16 passed"
+    ],
+    "loopback_checks": 0,
+    "ports_released": false
+  }
+}

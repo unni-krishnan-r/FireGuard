@@ -1,0 +1,523 @@
+{
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "elapsed_s": 5.5874,
+    "logical_cpus": 8,
+    "original_files_checked": 22,
+    "parent_cpu_s": 5.3125,
+    "parent_peak_mib": 44.76,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "synthetic": true
+  },
+  "first_packet_lost": {
+    "lease": {
+      "first_delivered": 130,
+      "missed": 0
+    },
+    "legacy": {
+      "first_delivered": 1,
+      "missed": 121
+    },
+    "ordered": {
+      "first_delivered": 130,
+      "missed": 0
+    }
+  },
+  "original": {
+    "lease": {
+      "immediate": 130,
+      "max_ignored": 0,
+      "missed_heads": [],
+      "misses": 0,
+      "n": 130
+    },
+    "legacy": {
+      "immediate": 65,
+      "max_ignored": 65,
+      "missed_heads": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65
+      ],
+      "misses": 56,
+      "n": 130
+    },
+    "ordered": {
+      "immediate": 130,
+      "max_ignored": 0,
+      "missed_heads": [],
+      "misses": 0,
+      "n": 130
+    }
+  },
+  "original_reproduced": true,
+  "sqlite_reopen": [
+    {
+      "first_accepted": 1,
+      "first_critical": 1,
+      "head": 9,
+      "ignored": 0
+    },
+    {
+      "first_accepted": 1,
+      "first_critical": 1,
+      "head": 10,
+      "ignored": 0
+    },
+    {
+      "first_accepted": 1,
+      "first_critical": 1,
+      "head": 64,
+      "ignored": 0
+    },
+    {
+      "first_accepted": 1,
+      "first_critical": 1,
+      "head": 65,
+      "ignored": 0
+    },
+    {
+      "first_accepted": 1,
+      "first_critical": 1,
+      "head": 66,
+      "ignored": 0
+    }
+  ],
+  "transport": {
+    "by_loss_and_length": [
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 65,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 1
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 64,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 2
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 61,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 5
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 56,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 10
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 36,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 30
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 0,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 0,
+        "legacy_delayed_or_missed": 65,
+        "legacy_missed": 0,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      },
+      {
+        "first_lost": 1,
+        "pulse_samples": 1,
+        "unobservable": 1035
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 1,
+        "legacy_delayed_or_missed": 1030,
+        "legacy_missed": 1030,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 2
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 1,
+        "legacy_delayed_or_missed": 1030,
+        "legacy_missed": 1027,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 5
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 1,
+        "legacy_delayed_or_missed": 1030,
+        "legacy_missed": 1022,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 10
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 1,
+        "legacy_delayed_or_missed": 1030,
+        "legacy_missed": 1002,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 30
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 1,
+        "legacy_delayed_or_missed": 1030,
+        "legacy_missed": 966,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 1,
+        "legacy_delayed_or_missed": 1030,
+        "legacy_missed": 904,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      },
+      {
+        "first_lost": 2,
+        "pulse_samples": 1,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 2,
+        "pulse_samples": 2,
+        "unobservable": 1035
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 2,
+        "legacy_delayed_or_missed": 1029,
+        "legacy_missed": 1027,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 5
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 2,
+        "legacy_delayed_or_missed": 1029,
+        "legacy_missed": 1022,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 10
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 2,
+        "legacy_delayed_or_missed": 1029,
+        "legacy_missed": 1002,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 30
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 2,
+        "legacy_delayed_or_missed": 1029,
+        "legacy_missed": 966,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 2,
+        "legacy_delayed_or_missed": 1029,
+        "legacy_missed": 904,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      },
+      {
+        "first_lost": 5,
+        "pulse_samples": 1,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 5,
+        "pulse_samples": 2,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 5,
+        "pulse_samples": 5,
+        "unobservable": 1035
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 5,
+        "legacy_delayed_or_missed": 1026,
+        "legacy_missed": 1022,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 10
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 5,
+        "legacy_delayed_or_missed": 1026,
+        "legacy_missed": 1002,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 30
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 5,
+        "legacy_delayed_or_missed": 1026,
+        "legacy_missed": 966,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 5,
+        "legacy_delayed_or_missed": 1026,
+        "legacy_missed": 904,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      },
+      {
+        "first_lost": 9,
+        "pulse_samples": 1,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 9,
+        "pulse_samples": 2,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 9,
+        "pulse_samples": 5,
+        "unobservable": 1035
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 9,
+        "legacy_delayed_or_missed": 1022,
+        "legacy_missed": 1022,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 10
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 9,
+        "legacy_delayed_or_missed": 1022,
+        "legacy_missed": 1002,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 30
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 9,
+        "legacy_delayed_or_missed": 1022,
+        "legacy_missed": 966,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 9,
+        "legacy_delayed_or_missed": 1022,
+        "legacy_missed": 904,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      },
+      {
+        "first_lost": 16,
+        "pulse_samples": 1,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 16,
+        "pulse_samples": 2,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 16,
+        "pulse_samples": 5,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 16,
+        "pulse_samples": 10,
+        "unobservable": 1035
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 16,
+        "legacy_delayed_or_missed": 1015,
+        "legacy_missed": 1002,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 30
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 16,
+        "legacy_delayed_or_missed": 1015,
+        "legacy_missed": 966,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 16,
+        "legacy_delayed_or_missed": 1015,
+        "legacy_missed": 904,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      },
+      {
+        "first_lost": 31,
+        "pulse_samples": 1,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 31,
+        "pulse_samples": 2,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 31,
+        "pulse_samples": 5,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 31,
+        "pulse_samples": 10,
+        "unobservable": 1035
+      },
+      {
+        "first_lost": 31,
+        "pulse_samples": 30,
+        "unobservable": 1035
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 31,
+        "legacy_delayed_or_missed": 1000,
+        "legacy_missed": 966,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 66
+      },
+      {
+        "confirmed_lease_first": 1035,
+        "first_lost": 31,
+        "legacy_delayed_or_missed": 1000,
+        "legacy_missed": 904,
+        "observable": 1035,
+        "ordered_first": 1035,
+        "pulse_samples": 128
+      }
+    ],
+    "counts": {
+      "confirmed_lease_first": 32085,
+      "legacy_delayed_or_missed": 25017,
+      "legacy_missed": 23684,
+      "observable": 32085,
+      "ordered_first": 32085,
+      "unobservable": 18630
+    },
+    "head_count": 1035,
+    "total_cases": 50715
+  }
+}

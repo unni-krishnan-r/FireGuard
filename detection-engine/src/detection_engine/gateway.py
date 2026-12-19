@@ -40,6 +40,11 @@ def arguments(argv):
         p.add_argument("--room", action="append", required=True)
         p.add_argument("--source", default="local")
         p.add_argument("--binding", type=Path, help="explicit v2 Gateway and RoomNode registration JSON")
+        p.add_argument("--restart-keys", type=Path, help="private FG3 enrollment for local capture")
+        p.add_argument("--review-roster", type=Path, help="pinned FG3 public reviewer keys")
+        p.add_argument("--review-only", action="store_true", help="existing local checkpoint, no port access")
+        p.add_argument("--review-request", type=Path, help="signed request for --review-only")
+        p.add_argument("--review-after", default="", help="page after this evidence id")
         p.add_argument("--baud", type=int, default=115200)
         p.add_argument("--timeout", type=float, default=1)
         p.add_argument("--retries", type=int, default=3)
@@ -57,6 +62,8 @@ def arguments(argv):
         p.add_argument("--optical", choices=tuple(Polarity))
         p.add_argument("--monitor-seconds", type=float, default=5)
         p.add_argument("--telemetry-every", type=int, help="queue every Nth sequence (default off)")
+        p.add_argument("--protect-telemetry", action="store_true",
+                       help="when sampling, retain all transitions, incidents and degraded readings")
         p.add_argument("--continuity", action="store_true",
                        help="use v2 checkpoint (explicit migration required for an existing v1 DB)")
         p.add_argument("--outbox-limit", type=int, help="admitted rows including dead events (default 10000)")
@@ -96,6 +103,7 @@ def configuration(a, default):
                   model=a.model, trusted_sha256=a.sha256,
                   baud=getattr(a, "baud", 115200), timeout=getattr(a, "timeout", 1),
                   retries=getattr(a, "retries", 1), telemetry_every=a.telemetry_every,
+                  protect_telemetry=getattr(a, "protect_telemetry", False),
                   outbox_limit=a.outbox_limit, continuity=a.continuity,
                   settings=Settings(polarity=Polarity(a.optical or default)))
 
@@ -307,8 +315,16 @@ def capture(a, *, mock=None):
                 or (a.duration is not None and not 0 < a.duration < float("inf"))
                 or (a.origin is not None and not 0 <= a.origin < float("inf"))):
             raise ValueError("invalid live arguments")
-        if physical and a.port not in {p["device"] for p in ports()}:
+        if (a.review_only or a.review_roster or a.review_request or a.review_after) and not a.restart_keys:
+            raise ValueError("FG3 enrollment required for review")
+        if (a.review_request or a.review_after) and not a.review_only:
+            raise ValueError("use --review-only for disposition")
+        if a.review_only and (not a.db.is_file() or a.port != "OFFLINE"):
+            raise ValueError("review requires existing checkpoint and --port OFFLINE")
+        if physical and not a.review_only and a.port not in {p["device"] for p in ports()}:
             raise SystemExit("Selected port unavailable. Check the Gateway identity and run ports again.")
+        if physical and not a.restart_keys:
+            raise SystemExit("Live capture requires FG3 enrollment, --binding and --continuity.")
     if a.record and (a.record.exists() or a.record.resolve() in a.db.resolve().parents
                      or a.record.resolve() == a.db.resolve()):
         raise ValueError("recording directory must be new and separate from database")
@@ -317,7 +333,23 @@ def capture(a, *, mock=None):
     source = Source("gateway:"+a.source if physical else "mock-serial:demo", not physical)
     origin = (a.origin or 0.) if live else 0.
     notes = metadata(a.metadata)
-    with Runtime(cfg) as rt:
+    if live and a.restart_keys:
+        if not cfg.binding or a.record or a.timeout > 1:
+            raise ValueError("FG3 requires a binding, timeout <= 1 s and no legacy recorder")
+        from .proof import load_keys
+        from .restart import RestartRuntime
+        from .review import document
+        runtime = RestartRuntime(cfg, load_keys(a.restart_keys, cfg.binding),
+                                 reviewers=document(a.review_roster) if a.review_roster else None)
+        if a.review_only:
+            with runtime as rt:
+                receipt = rt.review(document(a.review_request)) if a.review_request else None
+                return dict(receipt=receipt, enabled=bool(rt.store.reviewers),
+                            rooms={r: dict(unresolved=rt.store.unresolved(r),
+                                           cards=rt.review_cards(r, a.review_after)) for r in rooms})
+    else:
+        runtime = Runtime(cfg)
+    with runtime as rt:
         restored = [state for (src, _), state in rt.monitor.rooms.items() if src == source]
         if rt.monitor.rooms and (len(restored) != len(rt.monitor.rooms) or
                                  origin <= max(s.clock for s in restored)):
@@ -350,7 +382,8 @@ def capture(a, *, mock=None):
         stream = serial_inputs(cfg, a.port if live else "MOCK", source, rooms,
                                opener=serial.Serial if physical else mock,
                                clock=monotonic if physical else mock.clock, origin=origin,
-                               delay=config["retry_delay"], status=link)
+                               delay=config["retry_delay"], status=link,
+                               outbound=getattr(rt, "requests", None))
         with context as recorder:
             with closing(stream):
                 for item in stream:
@@ -365,7 +398,7 @@ def capture(a, *, mock=None):
                         raise
                     if recorder:
                         recorder.processed(result)
-                    console.observe(rt, item, result)
+                    console.observe(rt, getattr(rt, "confirmed", None) or item, result)
                     if (live and connected and a.duration and item.at-origin >= a.duration
                             and item.silent_room == rooms[-1]):
                         break

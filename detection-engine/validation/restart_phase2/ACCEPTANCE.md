@@ -1,0 +1,24 @@
+# Acceptance assessment
+
+**Recommendation — CONDITIONAL PASS for the offline release candidate. Operational release remains blocked.** The scope is the implemented receiver, compiled firmware and synthetic evidence at this revision. The conditions and unsatisfied stronger claims are explicit below.
+
+| Controller criterion | Result | Basis and limits |
+|---|---|---|
+| Zero complete misses in original restart experiments | PASS | [Engine and SQLite](results/final/scenarios.json) accepted the first delivered critical sample in both 130-position arms under timely proof. All 2,470 delivered critical samples were evaluated. No observation could be recovered from the 18,630 all-lost grid cases. |
+| Zero ordering mismatches in bounded exploration | PASS | [Bounds](results/bounds.json) covered 531,441 length-six streams, 3,188,646 chronological decisions, 262,144 state-machine leaves and 299,592 action prefixes. All comparisons matched within these bounds. |
+| No verified stale packet confirmed current | PASS at proof time | No already-retired data confirmed under the compliant latest-only responder model. All 1,824 injected historical replies were rejected in the [full replay](results/proof_replay/replay.json). A different property, knowing a device has not reset between response and receipt, **fails** by the recorded indistinguishable executions. |
+| No silent loss of ambiguous critical evidence | PASS for decoded arrivals with a functioning writer | All 21,721 critical occurrences persisted across 480 reopens, with 18,300 distinct critical bodies, 250 unresolved. Under total proof loss 10/10 were immediately journaled and 0/10 confirmed. No guarantee before first commit, during disk failure or without decodable bytes. |
+| No erroneous clearance from uncertainty | PASS in tested histories | Three independent incidents held through 256 synchronized resets and 63 cold reopens. Three qualified recoveries in the varying-sensor arm, zero with stuck channels. Unresolved alerts blocked clearance in the partition test. |
+| Durable identity and consistent recovery | PASS for host process cuts, CONDITIONAL for board storage | All five [crash cuts](results/final/crashes.json) recovered the expected committed prefix. Five of five had nine rows after explicit replay where necessary. 65,536 abstract storage histories produced no reuse on confirmed sends. Real NVS, whole-system rollback and device replacement remain open. |
+| Explicit degradation | PASS locally | Pending, expired, unverified, fault and disconnected states are distinguished from sensor health. Unknown and stale evidence cannot authorize clearance. Remote status is disabled. |
+| Rule authority and ML preservation | PASS for compared inputs | 16,200 paired hybrid snapshots and advice matched exactly with timely proof and identical detector times. Rule configuration, weights, model pin and threshold files unchanged. Authorization to modify learning policy was neither assumed nor exercised. |
+| Processing and detection delay | PASS for host budget, CONDITIONAL end to end | P99 host processing 3.522 ms against a proposed 100 ms engineering ceiling. Prior path 2.365 ms. Critical observation and journal stage P99 1.671 ms. Proof wait and radio time excluded. A delayed or missing proof can prevent confirmation indefinitely. |
+| Full available regression | PASS | [Regression report](REGRESSION.md) accounts for all 478 existing and 18 new tests. Offline builds, static checks and external smoke tests passed. |
+| Independent reproducibility | PASS within this workstation | [Independent oracle](results/independent.json) matched 11 aggregate counters across 1,052,784 arrivals. All eight reproduced Phase 1 JSON outcomes matched after removal of machine-dependent measurements. Both earlier SVGs matched byte for byte. No second physical host was tested. |
+
+## Unmet guarantees and blocked release conditions
+
+- **Instantaneous remote freshness at host decision time cannot be guaranteed.** The system cannot distinguish a reset after a valid reply was emitted and before outstanding data were delivered. The proof binds the reading to a point in the exchange.
+- **Guaranteed confirmation during partition fails.** An indication and an unresolved evidence entry are available if the input arrived and the host works. No verified CRITICAL decision was manufactured for the ten-sample total-proof-loss arm.
+- **Crash-proof retention before initial commit fails.** In exit 91 no first journal entry survived. That case required replay. Real firmware has no durable replay queue. Fully lost or unparseable radio traffic cannot be recovered by the receiver.
+- The operational conditions in the [risk register](RISK_REGISTER.md) remain mandatory release blockers. The software must not be treated as a qualified fire alarm or automatic control system.

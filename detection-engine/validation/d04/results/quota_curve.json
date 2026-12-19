@@ -1,0 +1,149 @@
+{
+  "cap": 18000,
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "logical_cpus": 8,
+    "model_sha256": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "os": "Windows-11-10.0.26300-SP0",
+    "parent_cpu_s": 30.875,
+    "parent_peak_mib": 48.52,
+    "psutil": "7.2.2",
+    "python": "3.13.14",
+    "ram_mib": 32305,
+    "synthetic": true,
+    "wall_s": 31.6078
+  },
+  "profiles": [
+    {
+      "documents": {
+        "health": 3,
+        "incident": 72,
+        "severity": 75,
+        "telemetry": 16200
+      },
+      "margin": 929,
+      "missing_per_room_each_cycle": 0,
+      "opens": 36,
+      "period_s": 0,
+      "writes": 17071
+    },
+    {
+      "documents": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 15120
+      },
+      "margin": 677,
+      "missing_per_room_each_cycle": 4,
+      "opens": 36,
+      "period_s": 120,
+      "writes": 17323
+    },
+    {
+      "documents": {
+        "health": 543,
+        "incident": 72,
+        "severity": 591,
+        "telemetry": 15660
+      },
+      "margin": 413,
+      "missing_per_room_each_cycle": 2,
+      "opens": 36,
+      "period_s": 120,
+      "writes": 17587
+    },
+    {
+      "documents": {
+        "health": 813,
+        "incident": 72,
+        "severity": 597,
+        "telemetry": 15390
+      },
+      "margin": 407,
+      "missing_per_room_each_cycle": 3,
+      "opens": 36,
+      "period_s": 120,
+      "writes": 17593
+    },
+    {
+      "documents": {
+        "health": 1077,
+        "incident": 72,
+        "severity": 1101,
+        "telemetry": 15120
+      },
+      "margin": -91,
+      "missing_per_room_each_cycle": 2,
+      "opens": 36,
+      "period_s": 60,
+      "writes": 18091
+    },
+    {
+      "documents": {
+        "health": 1614,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 14580
+      },
+      "margin": -100,
+      "missing_per_room_each_cycle": 3,
+      "opens": 36,
+      "period_s": 60,
+      "writes": 18100
+    },
+    {
+      "documents": {
+        "health": 1623,
+        "incident": 72,
+        "severity": 1113,
+        "telemetry": 14040
+      },
+      "margin": 431,
+      "missing_per_room_each_cycle": 4,
+      "opens": 36,
+      "period_s": 60,
+      "writes": 17569
+    },
+    {
+      "documents": {
+        "health": 2157,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 14040
+      },
+      "margin": -1141,
+      "missing_per_room_each_cycle": 2,
+      "opens": 36,
+      "period_s": 30,
+      "writes": 19141
+    },
+    {
+      "documents": {
+        "health": 3234,
+        "incident": 72,
+        "severity": 2163,
+        "telemetry": 12960
+      },
+      "margin": -1150,
+      "missing_per_room_each_cycle": 3,
+      "opens": 36,
+      "period_s": 30,
+      "writes": 19150
+    },
+    {
+      "documents": {
+        "health": 3243,
+        "incident": 72,
+        "severity": 2151,
+        "telemetry": 11880
+      },
+      "margin": -67,
+      "missing_per_room_each_cycle": 4,
+      "opens": 36,
+      "period_s": 30,
+      "writes": 18067
+    }
+  ],
+  "status_period_s": 15
+}

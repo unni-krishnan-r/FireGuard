@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" viewBox="0 0 960 328">
+<title id="t">Why 250 critical bodies still require review</title><desc id="d">First unresolved delivery across 480 histories. Each distinct body contributes once. 209 had a later verified cursor. 41 had none. No automatic dispositions.</desc>
+<rect width="100%" height="100%" fill="#f6f8fb"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="32" y="44" font-size="26" font-weight="700" fill="#213654" text-anchor="start">Why 250 critical bodies still require review</text>
+<text x="32" y="78" font-size="17" font-weight="400" fill="#213654" text-anchor="start">First unresolved delivery across 480 histories. Each distinct body contributes once.</text>
+<text x="32" y="124" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Same boot, newer sample</text>
+<rect x="300" y="104" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="104" width="500.0000" height="26" fill="#213654" rx="2"/>
+<text x="922" y="125" font-size="19" font-weight="700" fill="#213654" text-anchor="end">189</text>
+<text x="32" y="176" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Earlier generation</text>
+<rect x="300" y="156" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="156" width="55.5556" height="26" fill="#b33733" rx="2"/>
+<text x="922" y="177" font-size="19" font-weight="700" fill="#b33733" text-anchor="end">21</text>
+<text x="32" y="228" font-size="17" font-weight="400" fill="#213654" text-anchor="start">Beyond trace horizon</text>
+<rect x="300" y="208" width="500" height="26" fill="#e1e7ef" rx="3"/>
+<rect x="300" y="208" width="105.8201" height="26" fill="#995203" rx="2"/>
+<text x="922" y="229" font-size="19" font-weight="700" fill="#995203" text-anchor="end">40</text>
+<text x="32" y="301" font-size="16" font-weight="400" fill="#213654" text-anchor="start">209 had a later verified cursor. 41 had none. No automatic dispositions.</text>
+</g></svg>

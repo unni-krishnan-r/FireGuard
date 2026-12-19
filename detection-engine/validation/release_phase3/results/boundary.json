@@ -1,0 +1,36 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.0625,
+    "peak_mib": 53.75,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 0.126
+  },
+  "results": {
+    "control": {
+      "at_receipt_active": 0,
+      "closed": true,
+      "final_safe_q": 5,
+      "later_same_incident": false,
+      "unobserved_restart": false
+    },
+    "hidden": {
+      "at_receipt_active": 0,
+      "closed": true,
+      "final_safe_q": 5,
+      "later_same_incident": false,
+      "unobserved_restart": true
+    },
+    "visible": {
+      "at_receipt_active": 1,
+      "closed": false,
+      "final_safe_q": 5,
+      "later_same_incident": true,
+      "unobserved_restart": false
+    }
+  },
+  "strict_receipt_freshness": "FAIL"
+}

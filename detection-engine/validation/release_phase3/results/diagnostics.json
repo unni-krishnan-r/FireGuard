@@ -1,0 +1,78 @@
+{
+  "environment": {
+    "cores": 8,
+    "cpu_s": 0.1094,
+    "peak_mib": 48.77,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "preserved": 45,
+    "python": "3.13.14",
+    "synthetic": true,
+    "wall_s": 5.6644
+  },
+  "firebase_version_trials": [
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": false,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": true,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": false,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": true,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": false,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": true,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": false,
+      "uv_error": false
+    },
+    {
+      "assertion": false,
+      "exit": 0,
+      "expected_version": true,
+      "merged": true,
+      "uv_error": false
+    }
+  ],
+  "node": "v24.13.0 uv/1.51.0",
+  "npm": "11.6.2",
+  "sdk": {
+    "cryptography": "51.0.1",
+    "firebase-admin": "7.8.0",
+    "google-auth": "2.63.7",
+    "google-cloud-firestore": "2.34.3"
+  }
+}

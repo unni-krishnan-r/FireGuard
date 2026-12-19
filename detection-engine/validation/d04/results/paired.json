@@ -1,0 +1,122 @@
+{
+  "delay_bands": {
+    "hybrid": {
+      "0-4": 1469,
+      "10-20": 502,
+      "4-10": 475,
+      ">20": 212,
+      "miss": 942
+    },
+    "ml": {
+      "0-4": 1632,
+      "10-20": 240,
+      "4-10": 276,
+      ">20": 259,
+      "miss": 1193
+    },
+    "rule": {
+      "0-4": 617,
+      "10-20": 620,
+      "4-10": 1163,
+      ">20": 239,
+      "miss": 961
+    },
+    "watch": {
+      "0-4": 1084,
+      "10-20": 481,
+      "4-10": 1346,
+      ">20": 204,
+      "miss": 485
+    }
+  },
+  "environment": {
+    "commit": "ad3e38d1271edcb1948c21ce05b73db69f27c48d",
+    "logical_cpus": 8,
+    "model_sha256": "38afa172734722adbe66aba560c4f4f14d70fc1a254c46ba5ce735fca4c2434c",
+    "os": "Windows-11-10.0.26300-SP0",
+    "parent_cpu_s": 137.25,
+    "parent_peak_mib": 49.68,
+    "psutil": "7.2.2",
+    "python": "3.13.14",
+    "ram_mib": 32305,
+    "synthetic": true,
+    "wall_s": 141.4229
+  },
+  "hybrid_minus_rule_seconds_both": {
+    "maximum": 0.0,
+    "n": 2638,
+    "p50": -2.0,
+    "p95": 0.0,
+    "p99": 0.0
+  },
+  "input_hash_match": true,
+  "joint": {
+    "both": 2638,
+    "hybrid_all_three": 134,
+    "hybrid_only": 20,
+    "ml_all_three": 8,
+    "neither": 941,
+    "rule_all_three": 133,
+    "rule_only": 1,
+    "watch_all_three": 240
+  },
+  "matched_family_counters": 336,
+  "overlap_and_watch": {
+    "blackout": {
+      "watch_matched": 0
+    },
+    "cooking": {},
+    "drift": {},
+    "gap": {
+      "watch_matched": 240
+    },
+    "gas": {
+      "watch_matched": 240
+    },
+    "gas_rail": {},
+    "gradual": {
+      "watch_matched": 240
+    },
+    "hot_shift": {
+      "hybrid_overlap_only": 1,
+      "ml_overlap_only": 7,
+      "watch_matched": 234,
+      "watch_overlap_only": 6
+    },
+    "invalid": {
+      "watch_matched": 76
+    },
+    "late": {
+      "watch_matched": 240
+    },
+    "missing": {
+      "watch_matched": 240
+    },
+    "noisy": {
+      "watch_matched": 229,
+      "watch_overlap_only": 11
+    },
+    "normal": {},
+    "optical_rail": {},
+    "rapid": {
+      "watch_matched": 240
+    },
+    "repeated": {
+      "hybrid_overlap_only": 39,
+      "rule_overlap_only": 39,
+      "watch_matched": 441,
+      "watch_overlap_only": 39
+    },
+    "reverse": {
+      "watch_matched": 240
+    },
+    "single": {
+      "watch_matched": 240
+    },
+    "steam": {},
+    "transient": {},
+    "weak": {
+      "watch_matched": 215
+    }
+  }
+}

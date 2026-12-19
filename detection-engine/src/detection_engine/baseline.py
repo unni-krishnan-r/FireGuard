@@ -51,10 +51,14 @@ class Baseline:
             return False
         self.samples.append(tuple(float(features[s].current.value) for s in Sensor))
         self.last_update = at
+        self.rebuild()
+        return True
+
+    def rebuild(self) -> None:
+        """Derive the same robust statistics after admission or trusted restoration."""
         refs = {}
         for s, column, floor in zip(Sensor, zip(*self.samples), self.cfg.noise_floor, strict=True):
             center = median(column)
             mad = median(abs(v - center) for v in column)
             refs[s] = Reference(center, max(floor, 1.4826 * mad))
         self.reference = refs
-        return True
