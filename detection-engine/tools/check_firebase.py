@@ -1,8 +1,10 @@
 """Run Batch H in a disposable, loopback-only Firebase Emulator Suite."""
 import json
+import getpass
 import secrets
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -45,6 +47,11 @@ def run_phase(phase):
         listeners(True)
     else:
         listeners(False)
+    if os.getenv("FG_EMULATOR_SCENARIO") in ("--fg3", "--fg3-demo"):
+        subprocess.run([sys.executable, "detection-engine/tests/fg3_checks.py", phase],
+                       check=True, env=env, timeout=390)
+        listeners(phase != "offline")
+        return
     if phase == "rules":
         subprocess.run([sys.executable, "detection-engine/tests/operational_rules.py"],
                        check=True, env=env, timeout=45)
@@ -68,7 +75,8 @@ def main():
         raise RuntimeError("use a clean shell without credentials")
     dashboard = sys.argv[1:] == ["--dashboard"]
     rules = sys.argv[1:] == ["--operational-rules"]
-    if len(sys.argv) > 1 and not dashboard and not rules:
+    fg3 = sys.argv[1:] in (["--fg3"], ["--fg3-demo"])
+    if len(sys.argv) > 1 and not dashboard and not rules and not fg3:
         phase = sys.argv[1]
         if phase not in ("first", "restart", "offline", "rules"):
             raise ValueError("unknown emulator phase")
@@ -86,6 +94,7 @@ def main():
     if not (java / "bin/java.exe").is_file():
         raise RuntimeError("install the documented local JDK first")
     env = os.environ.copy()
+    env["FG_EMULATOR_SCENARIO"] = sys.argv[1] if fg3 else ""
     env.update(FG_BROWSER_CHECK="1" if dashboard else "0",
                JAVA_HOME=str(java), JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true",
                FIREBASE_EMULATORS_PATH=str(CACHE / "emulators"), CI="true",
@@ -107,14 +116,35 @@ def main():
                    FG_SNAPSHOT=str(Path(work) / "snapshot.json"))
         data = str(Path(work) / "export")
         browser = None
-        if dashboard:
+        cwd = ROOT
+        runner = "python detection-engine/tools/check_firebase.py "
+        if fg3:
+            # Isolate CLI logs, build, Auth data and Firestore export from older checks.
+            cwd = Path(work)
+            for name in (filename, "firestore.rules", "firestore.indexes.json"):
+                shutil.copyfile(ROOT / name, cwd / name)
+            cli[1] = str(ROOT / cli[1])
+            runner = f'python "{Path(__file__).resolve()}" '
+            if sys.argv[1] == "--fg3-demo":
+                if not sys.stdin.isatty():
+                    raise RuntimeError("interactive console required for disposable account setup")
+                env["FG_LOCAL_ACCOUNT"] = getpass.getpass("New disposable emulator password (8+ characters): ")
+                if len(env["FG_LOCAL_ACCOUNT"]) < 8:
+                    raise ValueError("use a new disposable password of at least eight characters")
+                subprocess.run([*cli, runner + "first"], cwd=cwd, check=True, env=env)
+                listeners(False)
+                return
+            env.pop("FIREGUARD_VIEWER_JSON", None)
+            env.pop("FIREGUARD_VIEWER_ORIGIN", None)
+            subprocess.run(["node", "node_modules/vite/bin/vite.js", "build", "--outDir", str(cwd / "web")],
+                           check=True, env=env)
+        if dashboard or fg3:
             env["FG_LOCAL_ACCOUNT"] = secrets.token_urlsafe(24)
             browser = subprocess.Popen(["node", "detection-engine/tests/dashboard_browser.mjs"],
                                        env=env)
         try:
             for phase, flag in (("first", "--export-on-exit"), ("restart", "--import")):
-                subprocess.run([*cli, flag, data, "python detection-engine/tools/check_firebase.py " + phase],
-                               check=True, env=env)
+                subprocess.run([*cli, flag, data, runner + phase], cwd=cwd, check=True, env=env)
                 time.sleep(.5)
                 listeners(False)
                 if phase == "first":

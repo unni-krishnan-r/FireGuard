@@ -1,4 +1,5 @@
 **/LocalConfig.h
+**/FirebaseConfig.h
 **/build/
 *.elf
 *.bin

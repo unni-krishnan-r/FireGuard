@@ -20,7 +20,6 @@ static_assert(offsetof(Reading, room) == 0 && offsetof(Reading, seq) == 16 &&
               offsetof(Reading, gas) == 28 && offsetof(Reading, flame) == 32 &&
               offsetof(Reading, ms) == 36, "Reading offsets");
 
-constexpr uint8_t RADIO_CHANNEL = 1;
 constexpr char DATA_FORMAT[] = "DATA,%s,%lu,%.1f,%.1f,%d,%d\n";
 constexpr size_t MAX_ROOMS = 3;
 

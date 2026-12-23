@@ -1,5 +1,6 @@
-// Sanitized fixed-channel Gateway. No router credentials or remote service.
+// USB always remains available. Only a private configuration enables Firebase.
 #include <FireGuardRadio.h>
+#include <NvsGuard.h>
 #include <FireGuardProof.h>
 #include <esp_idf_version.h>
 
@@ -9,8 +10,16 @@
 static constexpr Binding registry[] = {{}};
 #endif
 constexpr size_t roomCount = sizeof(registry) / sizeof(Binding);
+#if __has_include("FirebaseConfig.h")
+#include "FirebaseConfig.h"
+#include "FirebaseRelay.h"
+#define FG_WIRELESS 1
+#else
+#define FG_WIRELESS 0
+#endif
 
 QueueHandle_t readingQueue = nullptr;
+QueueHandle_t probes[roomCount] = {};
 struct Packet { uint8_t len; fg3::Frame frame; };
 portMUX_TYPE counterLock = portMUX_INITIALIZER_UNLOCKED;
 Counters counters;
@@ -19,6 +28,11 @@ bool configured = false;
 
 void handleData(const uint8_t *source, const uint8_t *data, int len) {
   // ESP-NOW receive callback runs in the Wi-Fi task. No waits or serial I/O.
+  if (data && len == int(sizeof(discovery::Message))) {
+    size_t i = discovery::registeredPeer(registry, roomCount, source);
+    if (i < roomCount && !memcmp(data, "FGC?", 4)) xQueueOverwrite(probes[i], data);
+    return;
+  }
   Outcome result = Outcome::BadPacket;
   Packet packet{};
   if (source && data && ((len == int(fg3::DATA) &&
@@ -58,6 +72,10 @@ void onReceive(const uint8_t *source, const uint8_t *data, int len) {
 #endif
 
 bool initializeGateway() {
+  for (auto &queue : probes) {
+    if (!queue) queue = xQueueCreate(1, sizeof(discovery::Message));
+    if (!queue) return false;
+  }
   if (!readingQueue) readingQueue = xQueueCreate(20, sizeof(Packet));
   if (!readingQueue) {
     Serial.println("[ERROR] Queue creation failed");
@@ -67,7 +85,7 @@ bool initializeGateway() {
   for (const auto &entry : registry) {
     esp_now_peer_info_t peer = {};
     memcpy(peer.peer_addr, entry.address, 6);
-    peer.channel = RADIO_CHANNEL;
+    peer.channel = 0; // Follow the associated AP, including channel switches.
     peer.ifidx = WIFI_IF_STA;
     if (esp_now_add_peer(&peer) != ESP_OK) {
       esp_now_deinit();
@@ -84,10 +102,25 @@ bool initializeGateway() {
   return true;
 }
 
+void answerDiscovery(uint32_t now) {
+  static uint32_t sent[roomCount] = {};
+  for (size_t i=0; i<roomCount; ++i) {
+    discovery::Message request;
+    if (uint32_t(now-sent[i]) < 80 || xQueueReceive(probes[i], &request, 0) != pdTRUE ||
+        !request.is('?') || request.channel != activeChannel()) continue;
+    sent[i] = now;
+    request.magic[3] = '!';
+    esp_now_send(registry[i].address, reinterpret_cast<const uint8_t *>(&request), sizeof(request));
+  }
+}
+
 void setup() {
   Serial.begin(115200);
-  Serial.println("[INIT] Gateway USB serial; fixed-channel ESP-NOW");
-  configured = validRegistry(registry, roomCount);
+  Serial.println("[INIT] Gateway USB serial; automatic-channel ESP-NOW");
+  configured = fg3::storageReady() && validRegistry(registry, roomCount);
+#if FG_WIRELESS
+  if (configured) relay::start();
+#endif
   if (!configured) Serial.println("[ERROR] invalid or missing registration; radio disabled");
 }
 
@@ -121,7 +154,11 @@ void loop() {
     return;
   }
   uint32_t now = millis();
-  serviceRadio(radio, now, initializeGateway);
+#if FG_WIRELESS
+  if (radio.ready) relay::network(now);
+#endif
+  serviceRadio(radio, now, initializeGateway, FG_WIRELESS);
+  if (radio.ready) answerDiscovery(now);
   forwardRequest();
   Packet packet;
   if (!readingQueue) delay(50);
@@ -142,6 +179,9 @@ void loop() {
       }
       line[n++] = '\n';
       Serial.write(reinterpret_cast<const uint8_t *>(line), n);
+#if FG_WIRELESS
+      relay::offer(packet.frame, packet.len);
+#endif
     }
   }
   static uint32_t lastReport = 0;
@@ -151,7 +191,7 @@ void loop() {
     Counters snapshot = counters;
     portEXIT_CRITICAL(&counterLock);
     Serial.printf("[RX] ready=%u channel_target=%u queued=%lu rejected=%lu bad=%lu unknown=%lu mismatch=%lu overflow=%lu\n",
-                  unsigned(radio.ready), unsigned(RADIO_CHANNEL), (unsigned long)snapshot.queued,
+                  unsigned(radio.ready), unsigned(activeChannel()), (unsigned long)snapshot.queued,
                   (unsigned long)snapshot.rejected(), (unsigned long)snapshot.bad,
                   (unsigned long)snapshot.unknown, (unsigned long)snapshot.mismatch,
                   (unsigned long)snapshot.full);

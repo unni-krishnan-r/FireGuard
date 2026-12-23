@@ -14,7 +14,8 @@ connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true})
 const db = getFirestore(app)
 connectFirestoreEmulator(db,'127.0.0.1',8080)
 setLogLevel('silent')
-const {stream,binding} = sessions[0]
+const fg3 = process.env.FG_EMULATOR_SCENARIO === '--fg3'
+const {stream,binding} = fg3 ? sessions.find(s=>s.fg3) : sessions[0]
 const ref = 'environments/synthetic/streams/'+stream+'/sessions/'+binding.demo_id
 const status = doc(db,ref+'/runtime/current')
 const events = collection(db,ref+'/events')
@@ -23,7 +24,8 @@ try {
   await denied(getDocFromServer(status))
   const {user} = await signInWithEmailAndPassword(auth,'demo@example.invalid',process.env.FG_LOCAL_ACCOUNT)
   assert.equal((await getDocFromServer(status)).data().binding.demo_id,binding.demo_id)
-  assert.equal((await getDocsFromServer(query(events,limit(60)))).size,60)
+  const count = (await getDocsFromServer(query(events,limit(60)))).size
+  assert(fg3 ? count > 0 : count === 60)
   await denied(getDocsFromServer(events))
   await denied(getDocsFromServer(query(events,limit(61))))
   await denied(getDocFromServer(doc(db,ref.replace('synthetic','operational')+'/runtime/current')))

@@ -158,6 +158,8 @@ def serial_inputs(cfg: Config, port: str, source: Source, rooms: tuple[str, ...]
 class Runtime:
     """Lossless producer backpressure. Fail closed on capacity/storage failures."""
 
+    _proof_store = None
+
     def __init__(self, cfg: Config, *, _proof_keys=None, _reviewers=None):
         self.cfg = cfg
         self.monitor = Monitor(cfg.settings)
@@ -189,7 +191,7 @@ class Runtime:
             options = {"binding": cfg.binding} if cfg.binding else {}
             if _proof_keys is not None:
                 from .proof_store import ProofStore
-                store = ProofStore
+                store = self._proof_store or ProofStore
                 policy = (cfg.mode, cfg.review_policy, model.pin if model else None, cfg.telemetry_every)
                 options.update(keys=_proof_keys, reviewers=_reviewers,
                                policy=policy + ((True,) if cfg.protect_telemetry else ()))

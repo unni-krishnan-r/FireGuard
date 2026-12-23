@@ -69,6 +69,8 @@ class MockBackend:
 
 
 def source_notice(source):
+    if not source.synthetic and source.name.startswith("fg3-gateway:"):
+        return "FG3 GATEWAY / " + EXPERIMENT
     if source.name.startswith("session-replay:"):
         return REPLAY_NOTICE
     if source.synthetic:

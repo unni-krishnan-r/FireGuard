@@ -1,6 +1,11 @@
 // Sanitized RoomNode. LocalConfig supplies this room and its Gateway destination.
 #include <FireGuardRadio.h>
 #include <RoomProof.h>
+#if __has_include("EnrollmentPin.h")
+#include "EnrollmentPin.h"
+#else
+static constexpr fg3::Pin enrollmentPin{};
+#endif
 #include <esp_idf_version.h>
 #include <DHT.h>
 #include <math.h>
@@ -13,6 +18,8 @@ static constexpr Binding gatewayPeer = {};
 RadioRetry radio;
 fg3::RoomProof proof;
 QueueHandle_t commands = nullptr;
+QueueHandle_t hints = nullptr;
+discovery::Tracker tracker;
 portMUX_TYPE proofMux = portMUX_INITIALIZER_UNLOCKED;
 uint32_t proofDrops = 0;
 
@@ -22,6 +29,11 @@ void receiveProof(const esp_now_recv_info_t *info, const uint8_t *data, int len)
 #else
 void receiveProof(const uint8_t *address, const uint8_t *data, int len) {
 #endif
+  if (address && data && len == int(sizeof(discovery::Message)) &&
+      sameField(gatewayPeer.address, address) && !memcmp(data, "FGC!", 4)) {
+    xQueueOverwrite(hints, data);
+    return;
+  }
   if (address && data && len == int(fg3::CONTROL) &&
       sameField(gatewayPeer.address, address) && !memcmp(data, "FG3Q", 4) &&
       fg3::route(&gatewayPeer, 1, data)) {
@@ -141,13 +153,20 @@ void readSensors(Reading &r) {
 
 bool initializeNode() {
   if (!commands) commands = xQueueCreate(4, sizeof(fg3::Request));
-  if (!commands) return false;
+  if (!hints) hints = xQueueCreate(1, sizeof(discovery::Message));
+  if (!commands || !hints) return false;
   if (!beginRadio()) return false;
-  if (!proof.started() && !proof.reserve())
+  wifi_country_t country{};
+  if (esp_wifi_get_country(&country) != ESP_OK || !tracker.configure(country.schan, country.nchan)) {
+    esp_now_deinit();
+    return false;
+  }
+  xQueueReset(hints);
+  if (!proof.started() && !proof.reserve(enrollmentPin, gatewayPeer))
     Serial.println("[ERROR] identity storage unavailable; no verified samples");
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, gatewayPeer.address, 6);
-  peer.channel = RADIO_CHANNEL;
+  peer.channel = 0; // Follow the station as discovery changes channels.
   peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
   if (esp_now_add_peer(&peer) != ESP_OK || esp_now_register_recv_cb(receiveProof) != ESP_OK) {
@@ -159,10 +178,25 @@ bool initializeNode() {
   return true;
 }
 
+void discover(uint32_t now) {
+  discovery::Message reply;
+  bool wasLinked = tracker.linked;
+  if (xQueueReceive(hints, &reply, 0) == pdTRUE &&
+      tracker.accept(reply, activeChannel(), now) && !wasLinked)
+    Serial.printf("[RADIO] gateway hint on channel %u\n", unsigned(reply.channel));
+  if (!tracker.due(now)) return;
+  if (wasLinked && !tracker.linked) Serial.println("[RADIO] searching again");
+  auto &probe = tracker.probe;
+  esp_fill_random(probe.nonce, sizeof(probe.nonce));
+  if (activeChannel() != probe.channel &&
+      esp_wifi_set_channel(probe.channel, WIFI_SECOND_CHAN_NONE) != ESP_OK) return;
+  esp_now_send(gatewayPeer.address, reinterpret_cast<const uint8_t *>(&probe), sizeof(probe));
+}
+
 void setup() {
   Serial.begin(115200);
-  Serial.println("[INIT] RoomNode fixed-channel ESP-NOW");
-  configured = validRegistry(&gatewayPeer, 1);
+  Serial.println("[INIT] RoomNode ESP-NOW discovery");
+  configured = fg3::NvsStore::target(enrollmentPin, gatewayPeer);
   if (!configured) {
     Serial.println("[ERROR] invalid or missing registration; sampling and radio disabled");
     return;
@@ -219,6 +253,7 @@ void loop() {
   }
   uint32_t now = millis();
   serviceRadio(radio, now, initializeNode);
+  if (radio.ready) discover(millis());
   if (uint32_t(now - lastSendTime) >= SEND_MS) {
     lastSendTime = now;
     proof.invalidate();
@@ -228,12 +263,13 @@ void loop() {
     portEXIT_CRITICAL(&proofMux);
     if (dropped) Serial.printf("[RX] dropped challenges=%lu\n", (unsigned long)dropped);
     if (sequenceNumber == UINT32_MAX) {
-      if (radio.ready && !proof.reserve()) Serial.println("[ERROR] generation exhausted");
+      if (radio.ready && !proof.reserve(enrollmentPin, gatewayPeer))
+        Serial.println("[ERROR] generation unavailable");
       if (!radio.ready) return;  // never wrap without a reservation
       sequenceNumber = 0;
     }
     readSensors(reading);
-    if (radio.ready) {
+    if (radio.ready && tracker.linked) {
       fg3::Frame frame{};
       if (!proof.encode(reading, frame)) {
         Serial.println("[ERROR] signing unavailable");
@@ -250,7 +286,7 @@ void loop() {
     }
   }
   fg3::Request q;
-  if (radio.ready && xQueueReceive(commands, &q, 0) == pdTRUE &&
+  if (radio.ready && tracker.linked && xQueueReceive(commands, &q, 0) == pdTRUE &&
       proof.answer(q, millis(), SEND_MS) &&
       esp_now_send(gatewayPeer.address, q.raw, sizeof(q)) != ESP_OK)
     Serial.println("[TX] proof unavailable");

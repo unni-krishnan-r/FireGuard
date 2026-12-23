@@ -17,9 +17,10 @@ export function approvedViewer(value: unknown, origin:string) {
       v.session?.binding?.destination!==v.projectId+'/'+v.location ||
       !validRegistry([v.session],'operational')) return null
   const {site,session,stream,rooms,binding}=v.session
+  if (binding.relay && !(new RegExp('^'+v.projectId+'(?:-default-rtdb)?(?:\\.firebaseio\\.com|\\.[a-z0-9-]+\\.firebasedatabase\\.app)$')).test(binding.relay)) return null
   const {gateway,demo_id,acquisition_id,environment,nodes,destination}=binding
   return {
     origin, options:{projectId:v.projectId,authDomain:v.projectId+'.firebaseapp.com',apiKey:v.apiKey,appId:v.appId},
-    registration:{site,session,stream,rooms,binding:{site,gateway,demo_id,acquisition_id,environment,nodes,destination}}
+    registration:{site,session,stream,rooms,fg3:v.session.fg3,binding:{site,gateway,demo_id,acquisition_id,environment,nodes,destination,...(binding.relay?{relay:binding.relay}:{})}}
   }
 }

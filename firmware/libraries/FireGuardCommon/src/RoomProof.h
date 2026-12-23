@@ -2,7 +2,7 @@
 #include "FireGuardProof.h"
 #include <esp_random.h>
 #include <mbedtls/md.h>
-#include <nvs.h>
+#include "NvsStore.h"
 
 namespace fg3 {
 class RoomProof {
@@ -22,37 +22,20 @@ class RoomProof {
  public:
   // Called once with Wi-Fi active, then only before sequence exhaustion.
   // No erase, create-on-missing floor, or recovery by resetting to zero.
-  bool reserve() {
+  bool reserve(const Pin &pin, const Binding &peer) {
     valid = false;
+    known = false;
+    NvsStore store;
+    store.wipe(key);
     initialized = true;
     esp_fill_random(boot, sizeof(boot));
-    nvs_handle_t h;
     epoch = 0;
     uint8_t bits = 0;
     for (auto b : boot) bits |= b;
     if (!bits) return false;
-    if (nvs_open("fireguard3", NVS_READWRITE, &h) != ESP_OK) return false;
-    size_t len = sizeof(key);
-    if (!known) {
-      known = nvs_get_blob(h, "auth", key, &len) == ESP_OK && len == sizeof(key);
-      uint8_t bits = 0;
-      for (auto b : key) bits |= b;
-      known = known && bits;
-    }
-    Floor old{}, next{}, readback{};
-    len = sizeof(old);
-    bool ok = known && nvs_get_blob(h, "floor", &old, &len) == ESP_OK &&
-              len == sizeof(old) && old.value >= lastReserved && nextFloor(old, next) &&
-              nvs_set_blob(h, "floor", &next, sizeof(next)) == ESP_OK &&
-              nvs_commit(h) == ESP_OK;
-    nvs_close(h);
-    if (!ok || nvs_open("fireguard3", NVS_READONLY, &h) != ESP_OK) return false;
-    len = sizeof(readback);
-    ok = nvs_get_blob(h, "floor", &readback, &len) == ESP_OK && len == sizeof(readback) &&
-         readback.value == next.value && readback.inverse == next.inverse;
-    nvs_close(h);
-    if (ok) epoch = lastReserved = next.value;
-    return ok;
+    known = reserveGeneration(store, pin, peer, lastReserved, key, epoch);
+    if (known) lastReserved = epoch;
+    return known;
   }
 
   bool started() const { return initialized; }

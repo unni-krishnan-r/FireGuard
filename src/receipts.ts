@@ -1,7 +1,7 @@
 import registry from './demo-sessions.json' with { type: 'json' }
 
-export type Binding = { site:string; gateway:string; demo_id:string; acquisition_id:string; environment:string; destination?:string; nodes:Record<string,string> }
-export type Session = { site: string; session: string; stream: string; rooms: string[]; binding: Binding }
+export type Binding = { site:string; gateway:string; demo_id:string; acquisition_id:string; environment:string; destination?:string; relay?:string; nodes:Record<string,string> }
+export type Session = { site: string; session: string; stream: string; rooms: string[]; binding: Binding; fg3?:boolean }
 export const sessions: Session[] = registry.map(s => ({
   ...s, binding:{...s.binding,nodes:Object.fromEntries(Object.entries(s.binding.nodes).map(([room,node])=>[room,node!]))},
   rooms:Object.keys(s.binding.nodes)
@@ -12,6 +12,7 @@ const alias = /^[a-z0-9_-]{1,48}$/i
 export function matches(session: Session, value: unknown) {
   const b = value as Binding
   return !!b && b.environment === session.binding.environment && b.destination === session.binding.destination &&
+    b.relay === session.binding.relay &&
     b.site === session.site && b.gateway === session.binding.gateway &&
     b.demo_id === session.binding.demo_id && b.acquisition_id === session.binding.acquisition_id &&
     !!b.nodes && Object.keys(b.nodes).length === session.rooms.length &&
@@ -21,7 +22,11 @@ export function matches(session: Session, value: unknown) {
 export function validRegistry(list: Session[], environment = 'synthetic') {
   return list.length > 0 && new Set(list.flatMap(s => [s.binding.demo_id,s.binding.acquisition_id])).size === 2*list.length &&
     new Set(list.map(s => JSON.stringify([s.site, s.session]))).size === list.length &&
-    list.every(s => s.binding.environment === environment && alias.test(s.site) && s.session.trim() && alias.test(s.binding.gateway) &&
+    list.every(s => (s.fg3 === undefined || (s.fg3 === true && (environment === 'synthetic' ||
+      (environment === 'operational' && !!s.binding.destination)))) &&
+      (s.binding.relay === undefined || (environment === 'operational' && s.fg3 && s.rooms.length===1 &&
+        typeof s.binding.relay==='string' && /^[a-z0-9.-]+$/.test(s.binding.relay))) &&
+      s.binding.environment === environment && alias.test(s.site) && s.session.trim() && alias.test(s.binding.gateway) &&
       uuid.test(s.binding.demo_id) && uuid.test(s.binding.acquisition_id) && matches(s, s.binding) &&
       new Set(Object.values(s.binding.nodes)).size === s.rooms.length && Object.values(s.binding.nodes).every(n => alias.test(n)) &&
       /^[0-9a-f]{16}$/.test(s.stream) && s.rooms.length >= 1 && s.rooms.length <= 3 &&
@@ -30,10 +35,13 @@ export function validRegistry(list: Session[], environment = 'synthetic') {
 }
 
 export const states = ['healthy','unknown','unavailable','disconnected','degraded'] as const
+const coverageStates = ['unverified','awaiting_proof','verified','proof_expired','unavailable','disconnected',
+  'legacy_unverified','clock_fault','untrusted','storage_fault','conflict']
 export type RuntimeReport = {
   schema: string; binding: Binding; updated_ms: number; expires_ms: number
   detection: string; sync: string; storage: string; acquisition: string
   pending: number|null; deferred: number|null; dead: number|null
+  fg3?: Record<string,{coverage:string; review:boolean}>
 }
 
 // Once a report expires, a wall-clock correction must not resurrect it in this page.
@@ -55,6 +63,9 @@ export function statusState(session:Session, report:RuntimeReport|undefined, con
       ![report.detection,report.sync,report.storage,report.acquisition].every(v => states.some(s=>s===v)) ||
       ![report.pending,report.deferred,report.dead].every(v => v===null || (Number.isSafeInteger(v) && v>=0)))
     return 'Unavailable'
+  if (session.fg3 ? !report.fg3 || Object.keys(report.fg3).length !== session.rooms.length ||
+      session.rooms.some(id => !coverageStates.includes(report.fg3?.[id]?.coverage ?? '') ||
+        typeof report.fg3?.[id]?.review !== 'boolean') : report.fg3 !== undefined) return 'Unavailable'
   if (now >= report.expires_ms) return 'Expired'
   if (!confirmed) return 'Disconnected'
   return 'Current'
@@ -79,7 +90,8 @@ const severities = ['UNKNOWN', 'NORMAL', 'WATCH', 'WARNING', 'CRITICAL']
 const health = ['STARTUP', 'HEALTHY', 'DEGRADED', 'STALE', 'OFFLINE', 'RECOVERING']
 const identifier = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)
 type Point = { at: number; room: string }
-export type Reading = Point & { kind: 'telemetry'; temp: number | null; humidity: number | null; mq2: number | null; optical: number | null }
+type Verification = {transport?:'rtdb'|'usb'; ms:number; staleMs:number; state:Transition; faults:string[]}
+export type Reading = Point & { kind: 'telemetry'; temp: number | null; humidity: number | null; mq2: number | null; optical: number | null; verified?:Verification }
 export type Transition = Point & { kind: 'incident' | 'health' | 'severity'; severity: string; health: string; action: string; incident: string | null; caution?: string }
 
 // Interpret only known v1 reason codes. Do not render free-form source text.
@@ -109,14 +121,42 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
   if (Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('') !== checksum)
     throw Error('Invalid checksum')
   const {schema, stream, room, at_s: at, idempotency_key, synthetic, notice: label, kind, payload: p} = JSON.parse(body)
+  const fg3 = p?.fg3
   const operational = session.binding.environment === 'operational'
+  const expectedNotice = session.binding.relay ? 'FG3 GATEWAY / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY' :
+    operational ? liveNotice : notice
   if (schema !== 'fireguard.proposal.v1' || stream !== session.stream || !session.rooms.includes(room) ||
-      synthetic !== !operational || label !== (operational ? liveNotice : notice) || idempotency_key !== id || !Number.isFinite(at) || at < 0)
+      synthetic !== !operational || label !== expectedNotice || idempotency_key !== id || !Number.isFinite(at) || at < 0)
     throw Error('Unexpected event scope')
+  if (session.fg3) {
+    const silence = ['health','severity'].includes(kind) && ['STALE','OFFLINE'].includes(p.health) &&
+      p.seq === null && ['health','state'].includes(p.action)
+    const sequence = kind === 'telemetry' ? p.sequence : p.seq
+    if (session.binding.relay ? !['rtdb','usb'].includes(fg3?.transport) : fg3?.transport!==undefined)
+      throw Error('Unexpected gateway transport')
+    if (!fg3 || (silence ? fg3.verified_ms !== null :
+        !Number.isInteger(sequence) || sequence < 1 || sequence > 4294967295 ||
+        !Number.isSafeInteger(fg3.verified_ms) || fg3.verified_ms <= 0 || fg3.verified_ms > 8640000000000000))
+      throw Error('Invalid FG3 origin')
+  } else if (fg3 !== undefined) throw Error('Unexpected FG3 receipt')
   if (kind === 'telemetry') {
     const f = p.fields
-    return {kind, at, room, temp: sensor(f.temperature_c, -40, 80), humidity: sensor(f.humidity_pct, 0, 100),
+    const reading:Reading = {kind, at, room, temp: sensor(f.temperature_c, -40, 80), humidity: sensor(f.humidity_pct, 0, 100),
       mq2: sensor(f.mq2_adc, 0, 4095, true), optical: sensor(f.flame_adc, 0, 4095, true)}
+    if (fg3) {
+      const {severity,health:quality,incident,recovery,faults,stale_ms} = fg3
+      if (!severities.includes(severity) || !health.includes(quality) ||
+          (['WATCH','WARNING','CRITICAL'].includes(severity) ? !identifier(incident) : incident !== null) ||
+          !Number.isSafeInteger(stale_ms) || stale_ms <= 0 ||
+          !['none','provisional','continuity_guard'].includes(recovery) || !Array.isArray(faults) ||
+          faults.some(code => typeof code !== 'string' ||
+            !/^(TEMP|HUM|GAS|OPTICAL)_(INVALID|UNAVAILABLE|STALE|SATURATED|STUCK|POLARITY_UNKNOWN|DIRECTION_CONFLICT)$/.test(code)))
+        throw Error('Invalid FG3 decision')
+      const caution = recovery === 'continuity_guard' ? 'Recovery reported · continuity guarded' : recoveryCaution(faults,quality)
+      reading.verified = {transport:fg3.transport, ms:fg3.verified_ms, staleMs:stale_ms, faults,
+        state:{at, room, kind:'health', severity, health:quality, action:'state', incident, caution}}
+    }
+    return reading
   }
   if (!['incident', 'health', 'severity'].includes(kind) || !severities.includes(p.severity) ||
       !health.includes(p.health) || p.room !== room || p.at_s !== at || !identifier(p.transition_id) ||
@@ -146,10 +186,30 @@ export function project(session: Session, receipts: Iterable<Receipt>) {
       }
     }
     const last: Reading | undefined = history[history.length - 1]
+    const decision = last?.verified?.state
+    if (decision && state && decision.at === state.at &&
+        (decision.severity !== state.severity || decision.health !== state.health ||
+         decision.incident !== (state.action === 'close' ? null : state.incident)))
+      throw Error('Inconsistent FG3 decision')
+    if (decision && (!state || decision.at > state.at)) state = decision
     return {id, history, last, state, active: state && state.action !== 'close' ? state.incident : null}
   })
   const incidents = ordered.filter((e): e is Transition => e.kind === 'incident').reverse()
   return {rooms, incidents}
+}
+
+export function verifiedFreshness(last:Reading|undefined, state:Transition|undefined, now:number,
+                                  report:RuntimeReport|undefined) {
+  if (!last?.verified) return 'Unavailable'
+  const {ms,staleMs} = last.verified
+  if (ms > now + 2000) return 'Clock error'
+  if (!report || now - ms >= staleMs || state?.health === 'STALE' || state?.health === 'OFFLINE' ||
+      (state && state.at > last.at)) return 'Stale'
+  const link = report.fg3?.[last.room]
+  if (link?.review) return 'Review required'
+  if (report.acquisition === 'disconnected' || link?.coverage === 'disconnected') return 'Disconnected'
+  if (link?.coverage !== 'verified') return 'Unverified'
+  return 'Receiving'
 }
 
 export function freshness(at: number | undefined, advanced: number | undefined, now: number, confirmed: boolean, initial: number) {

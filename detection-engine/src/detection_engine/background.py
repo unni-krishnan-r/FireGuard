@@ -9,7 +9,7 @@ from threading import Event, Thread, get_ident
 import time
 
 from .delivery import Ack, encode
-from .outbox_v2 import PREFETCH
+from .outbox_v2 import ContinuityStore, PREFETCH
 
 LOG = logging.getLogger("fireguard")
 
@@ -74,7 +74,9 @@ class BackgroundDelivery:
         self.remaining, self.rate, self.shutdown = budget, rate, shutdown
         self.started = time.monotonic()
         self.completed = 0
-        self.window = min(PREFETCH, math.ceil(rate)) if store.version == 2 else 1
+        # The FG3 checkpoint inherits v2 dispatch with a different schema version.
+        self.continuity = isinstance(store, ContinuityStore)
+        self.window = min(PREFETCH, math.ceil(rate)) if self.continuity else 1
         self._pending = deque()
         self.paused = None
         self.priority_only = False
@@ -126,11 +128,11 @@ class BackgroundDelivery:
                 # Release unsent lookahead only. No shared ledger charge is refunded.
                 self.remaining += len(self._pending)
                 self._pending.clear()
-            if self.store.version == 2:
+            if self.continuity:
                 self.store.stats["attempts"] += 1
                 if row[3]:
                     self.store.stats["retries"] += 1
-            if status == "priority_reserve" and self.store.version == 2:
+            if status == "priority_reserve" and self.continuity:
                 self.priority_only = True
                 self.store.stats[status] += 1
                 return
@@ -150,7 +152,7 @@ class BackgroundDelivery:
             self._storage_fault()
 
     def _storage_fault(self):
-        if self.store.version != 2:
+        if not self.continuity:
             raise
         self.stop.set()
         self.store.sync_failure()
@@ -165,7 +167,7 @@ class BackgroundDelivery:
         if not self.remaining:
             self._pause("budget_exhausted")
             return
-        if self.store.version == 2:
+        if self.continuity:
             rows = self.store.dispatch_batch(time.time(), min(self.window, self.remaining),
                                              self.priority_only)
         else:

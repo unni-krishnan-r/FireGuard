@@ -25,5 +25,14 @@
       "acquisition_id": "5283e848-5ff2-456f-8b8f-008de8f1d5da",
       "nodes": {"B2-F1-R1": "RN4", "B2-F1-R2": "RN5"}
     }
+  },
+  {
+    "site": "Lab", "session": "FG3 verification", "stream": "677b01a168117336", "fg3": true,
+    "binding": {
+      "site": "Lab", "environment": "synthetic", "gateway": "demo",
+      "demo_id": "c3a86135-f071-457a-9587-d72f3f4148a0",
+      "acquisition_id": "28beee36-f667-4144-8295-89bddd0d60bd",
+      "nodes": {"B41-F1-R1": "node0", "B41-F1-R2": "node1", "B41-F1-R3": "node2"}
+    }
   }
 ]

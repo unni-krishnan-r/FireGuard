@@ -24,6 +24,7 @@ class Binding:
     acquisition_id: str
     nodes: tuple[tuple[str, str], ...]
     destination: str | None = None
+    relay: str | None = None
 
     @classmethod
     def parse(cls, text):
@@ -35,6 +36,11 @@ class Binding:
             raise ValueError("invalid registration") from exc
 
     def __post_init__(self):
+        if self.relay is not None:
+            if (not self.destination or len(self.nodes) != 1 or not re.fullmatch(
+                    re.escape(self.destination.split("/")[0]) +
+                    r"(?:-default-rtdb)?(?:\.firebaseio\.com|\.[a-z0-9-]+\.firebasedatabase\.app)", self.relay)):
+                raise ValueError("invalid project Realtime Database endpoint")
         if self.destination is not None and (self.environment != "operational" or not re.fullmatch(
                 r"(?!demo-)[a-z][a-z0-9-]{4,28}[a-z0-9]/[a-z]+-[a-z]+[0-9]+", self.destination)):
             raise ValueError("invalid pinned project/location")
@@ -55,6 +61,8 @@ class Binding:
 
     @property
     def source(self):
+        if self.relay:
+            return Source("fg3-gateway:" + self.gateway, False)
         mock = self.environment == "synthetic"
         return Source(("mock-serial:" if mock else "gateway:") + self.gateway, mock)
 
@@ -66,4 +74,6 @@ class Binding:
         data = {**asdict(self), "nodes": dict(self.nodes)}
         if self.destination is None:
             del data["destination"]
+        if self.relay is None:
+            del data["relay"]
         return data

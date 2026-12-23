@@ -41,6 +41,27 @@ test('serial provenance required for operational viewer',async()=>{
     return {body,checksum:createHash('sha256').update(body).digest('hex')}
   }
   assert.equal((await decodeReceipt(session,id,receipt({}))).at,1)
+  const verified=approvedViewer({...options,session:{...session,fg3:true}},origin).registration
+  assert.equal(verified.fg3,true)
+  const payload={sequence:3,fields:{mq2_adc:{quality:'valid',value:414}},
+    fg3:{verified_ms:10000, stale_ms:6000, health:'STARTUP', severity:'UNKNOWN',
+      incident:null, recovery:'none', faults:[]}}
+  assert.equal((await decodeReceipt(verified,id,receipt({payload}))).mq2,414)
+  await assert.rejects(decodeReceipt(verified,id,receipt({})))
+  await assert.rejects(decodeReceipt(verified,id,receipt({payload,synthetic:true})))
+  await assert.rejects(decodeReceipt(session,id,receipt({payload})))
+  const wireless={...verified,rooms:[session.rooms[0]],binding:{...binding,
+    nodes:{[session.rooms[0]]:binding.nodes[session.rooms[0]]},relay:'fg-example-default-rtdb.firebaseio.com'}}
+  const pinned=approvedViewer({...options,session:wireless},origin).registration
+  assert.equal(pinned.binding.relay,wireless.binding.relay)
+  assert(!matches(pinned,verified.binding))
+  const notice='FG3 GATEWAY / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY'
+  await assert.rejects(decodeReceipt(pinned,id,receipt({payload,notice})))
+  for(const transport of ['rtdb','usb']){
+    const event=receipt({notice,payload:{...payload,fg3:{...payload.fg3,transport}}})
+    assert.equal((await decodeReceipt(pinned,id,event)).verified.transport,transport)
+    await assert.rejects(decodeReceipt(verified,id,event))
+  }
   await assert.rejects(decodeReceipt(session,id,receipt({synthetic:true})))
   await assert.rejects(decodeReceipt(session,id,receipt({notice:'RECORDED REPLAY'})))
 })

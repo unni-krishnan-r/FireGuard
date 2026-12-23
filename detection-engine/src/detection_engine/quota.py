@@ -24,7 +24,7 @@ class WriteBudget:
     """One durable file per project, shared by all sessions and worker threads."""
 
     @classmethod
-    def initialize(cls, path, project, *, limit=DEFAULT, reserve=None):
+    def initialize(cls, path, project, *, limit=DEFAULT, reserve=None, hold_first_day=False):
         if reserve is None:
             reserve = min(100, limit // 10)
         if (type(limit) is not int or not 1 <= limit <= 20000 or
@@ -39,6 +39,11 @@ class WriteBudget:
             db.execute("INSERT INTO policy VALUES(?,?,?,?)", (project, limit, reserve, time.time()))
             db.execute("""CREATE TABLE charges(day TEXT, kind TEXT, used INTEGER NOT NULL
                        CHECK(used>0), PRIMARY KEY(day,kind))""")
+            if hold_first_day:
+                # Reserve all slots atomically when prior usage cannot be reconciled.
+                # This category is a reservation, never a measure of remote writes.
+                db.execute("INSERT INTO charges VALUES(?, 'unreconciled_hold', ?)",
+                           (quota_day(time.time()), limit))
         return cls(path, project)
 
     def __init__(self, path, project, *, reviewed_day=None):

@@ -43,6 +43,7 @@ class Commission:
                 or os.getenv("GCLOUD_PROJECT", self.project) != self.project
                 or any(os.getenv(key) for key in (
                     "FIRESTORE_EMULATOR_HOST", "FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_EMULATOR_HUB",
+                    "FIREBASE_DATABASE_EMULATOR_HOST",
                     "FIREBASE_CONFIG", "GOOGLE_APPLICATION_CREDENTIALS", "FIREBASE_TOKEN",
                     "DATASTORE_EMULATOR_HOST", "GOOGLE_CLOUD_UNIVERSE_DOMAIN"))):
             raise ValueError("explicit isolated operational environment required")
@@ -56,9 +57,14 @@ class Commission:
         return OperationalFirestore(self, status=True)
 
     def start(self, runtime, *, attempts=18000, rate=3):
+        from .fg3_receipts import CommissionedRuntime
         self.validate()
         if runtime.cfg.binding != self.binding or runtime.publisher or runtime.delivery:
             raise ValueError("fresh worker and matching checkpoint required")
+        if isinstance(runtime, CommissionedRuntime):
+            return runtime.start_commissioned(self, attempts=attempts, rate=rate)
+        if self.binding.relay:
+            raise ValueError("relay requires the commissioned FG3 gate")
         worker = runtime.start_delivery(self.event_writer, budget=attempts, rate=rate)
         return worker, runtime.start_status(commission=self)
 
@@ -131,8 +137,18 @@ class OperationalFirestore(ReceiptWriter):
     def publish(self, status):
         labels = ("acquisition", "detection", "storage", "sync")
         counts = ("pending", "deferred", "dead")
+        fields = {"schema", "binding", "updated_ms", "expires_ms", *labels, *counts}
+        if type(status) is dict and "fg3" in status:
+            fields.add("fg3")
+            rooms = status["fg3"]
+            if (type(rooms) is not dict or set(rooms) != set(self.binding.rooms) or
+                    any(type(v) is not dict or set(v) != {"coverage", "review"} or type(v["review"]) is not bool
+                        or v["coverage"] not in ("verified", "unverified", "awaiting_proof", "proof_expired",
+                            "unavailable", "disconnected", "legacy_unverified", "clock_fault",
+                            "untrusted", "storage_fault", "conflict") for v in rooms.values())):
+                raise ValueError("invalid FG3 coverage")
         if (not self.reporting or type(status) is not dict or
-                set(status) != {"schema", "binding", "updated_ms", "expires_ms", *labels, *counts} or
+                set(status) != fields or
                 status["schema"] != SCHEMA or type(status["updated_ms"]) is not int or
                 type(status["expires_ms"]) is not int or status["updated_ms"] < 0 or
                 status["expires_ms"] != status["updated_ms"] + TTL*1000 or

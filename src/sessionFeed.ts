@@ -34,7 +34,8 @@ export function useFeed(db:Firestore, session:Session) {
     function fail(error:{code?:string}) {
       if (closed) return
       cleanup()
-      setStatus(error.code==='permission-denied'?'Access denied':'Unavailable · invalid session or listener')
+      setStatus(error.code==='session-missing'?'No live session yet':
+        error.code==='permission-denied'?'Access denied':'Unavailable · invalid session or listener')
       setView(undefined)
       setReport(undefined)
       setPages({})
@@ -67,6 +68,7 @@ export function useFeed(db:Firestore, session:Session) {
     const options = {includeMetadataChanges:true}
     stops.push(onSnapshot(doc(db,base),options,s=>{
       if (closed || !online('marker',s.metadata.fromCache)) return
+      if (!s.exists() && session.binding.environment==='operational') return fail({code:'session-missing'})
       if (!matches(session,s.data())) return fail({})
       refresh()
     },fail))

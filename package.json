@@ -4,6 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "prepare:firebase": "detection-engine\\.venv\\Scripts\\python.exe -B detection-engine/tools/prepare_wireless.py --firmware",
+    "dashboard:firebase": "node detection-engine/tools/wireless_viewer.mjs",
+    "start:wireless": "detection-engine\\.venv\\Scripts\\python.exe -B detection-engine/tools/start_wireless.py",
+    "monitor:firebase": "detection-engine\\.venv\\Scripts\\python.exe -B detection-engine/tools/room_monitor.py --commission \"%LOCALAPPDATA%\\FireGuard\\private\\commission.json\" --relay \"%LOCALAPPDATA%\\FireGuard\\private\\engine.json\"",
+    "monitor": "detection-engine\\.venv\\Scripts\\python.exe -B detection-engine/tools/room_monitor.py --build",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

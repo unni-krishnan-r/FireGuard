@@ -9,14 +9,17 @@ import { preview } from 'vite'
 import assert from 'node:assert/strict'
 
 const local = '127.0.0.1'
-const server = await preview({preview:{host:local, port:8443, strictPort:true},logLevel:'silent'})
+const fg3 = process.env.FG_EMULATOR_SCENARIO === '--fg3'
+const loopback = process.env.FG_EMULATOR_SCENARIO === '--local'
+const server = loopback ? null : await preview({preview:{host:local, port:8443, strictPort:true},logLevel:'silent',
+  build:fg3 ? {outDir:join(dirname(process.env.FG_TEST_DB),'web')} : {}})
 const profile = await mkdtemp(join(dirname(process.env.FG_TEST_DB), 'chrome-'))
 const browser = spawn(join(process.env.ProgramFiles, 'Google/Chrome/Application/chrome.exe'), [
   '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--user-data-dir='+profile, '--remote-debugging-address='+local, '--remote-debugging-port=0', 'about:blank',
 ], {windowsHide:true, stdio:'ignore'})
 const ended = once(browser,'exit')
-const url = 'http://127.0.0.1:8443/?mode=emulator'
+const url = 'http://127.0.0.1:8443/?mode=emulator'+(fg3 ? '&session=fg3' : '')
 let socket, serial=0
 const pending = new Map()
 
@@ -59,6 +62,18 @@ async function capture(name) {
 let origin
 async function run({action,email,password}) {
   switch(action) {
+    case 'loopback':
+      await command('Page.navigate',{url:'http://127.0.0.1:8765/?mode=local'})
+      await visible('Unlock viewer')
+      await evaluate('document.querySelector("[name=password]").value='+JSON.stringify(password))
+      await evaluate('document.querySelector("form").requestSubmit()')
+      await visible('Cloud disabled','Status Current','Authenticated FG3','Emergency alert · B41-F1-R1','66 °C','Opened')
+      await evaluate('(()=>{const s=document.querySelector("[aria-label=\\"Sensor history signal\\"]");s.value="optical";s.dispatchEvent(new Event("change",{bubbles:true}))})()')
+      await until(()=>evaluate('document.querySelector(".chart-area").getAttribute("aria-label")==="Room Flame raw ADC time series"'),'flame ADC history')
+      await evaluate('document.querySelector("header button").click()')
+      await visible('Unlock viewer')
+      assert(!await evaluate('document.body.innerText.includes("B41-F1-R1")'))
+      break
     case 'login':
       await command('Page.navigate',{url})
       await visible('Sign in locally')
@@ -71,6 +86,31 @@ async function run({action,email,password}) {
       await visible('NORMAL','70 s','B1-F2-R3','Status Current','Sync healthy','Pending 0')
       assert.equal(await evaluate('document.querySelectorAll("tbody tr").length'),3)
       await capture('normal')
+      break
+    case 'fg3Active': {
+      await visible('Synthetic FG3','Last verified (UTC)','CRITICAL','Escalated','Opened','GAS UNAVAILABLE','Status Current')
+      const rows = await evaluate('Array.from(document.querySelectorAll("tbody tr"),r=>r.innerText)')
+      assert.equal(rows.length,3)
+      assert(['B41-F1-R1','66 °C','53 %','310','1850','CRITICAL','Active','8.02 s'].every(s=>rows[0].includes(s)))
+      assert(/\d{4}-\d\d-\d\dT.*Z/.test(rows[0]))
+      assert(rows[1].includes('DEGRADED') && rows[1].includes('Unavailable'))
+      assert(!rows[2].includes('CRITICAL') && rows[2].includes('B41-F1-R3'))
+      await visible('Emergency alert · B41-F1-R1')
+      assert.equal(await evaluate('document.querySelectorAll(".room-alert[role=alert]").length'),1)
+      await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+      await until(()=>evaluate('document.documentElement.scrollWidth<=390 && getComputedStyle(document.querySelector("tbody tr")).display==="grid"'),'mobile layout')
+      await command('Emulation.clearDeviceMetricsOverride')
+      await command('Page.reload')
+      await delay(800)
+      await visible('CRITICAL','Stale','Active ·')
+      break
+    }
+    case 'fg3Closure':
+      await until(()=>evaluate('document.querySelector("tbody tr")?.innerText.includes("Closed") && document.querySelector("tbody tr").innerText.includes("Stale")'),'FG3 closure',42000)
+      await visible('Closed','Escalated','Opened','OFFLINE','Status Current')
+      assert.equal(await evaluate('document.querySelectorAll(".room-alert").length'),0)
+      assert.equal(await evaluate('document.querySelectorAll(".list-row").length'),3)
+      assert.equal(await evaluate('document.querySelectorAll(".metric-value")[1].innerText'),'0')
       break
     case 'watch':
       await visible('WATCH','Opened','76 s')
@@ -174,7 +214,9 @@ try {
   await once(socket,'open')
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1050,deviceScaleFactor:1,mobile:false})
   const work = dirname(process.env.FG_TEST_DB)
-  for (const action of ['login','normal','watch','critical','reload','denied','expired','prior','closure','recovered','large']) {
+  const actions = loopback ? ['loopback'] : fg3 ? ['login','fg3Active','fg3Closure'] :
+    ['login','normal','watch','critical','reload','denied','expired','prior','closure','recovered','large']
+  for (const action of actions) {
     await until(()=>existsSync(join(work,'go.'+action)) || existsSync(join(work,'stop')),action,350000)
     if (existsSync(join(work,'stop'))) break
     await run({action,email:'demo@example.invalid',password:process.env.FG_LOCAL_ACCOUNT})
@@ -190,5 +232,5 @@ try {
     socket.close()
   } else browser.kill()
   await ended
-  server.httpServer.close()
+  server?.httpServer.close()
 }

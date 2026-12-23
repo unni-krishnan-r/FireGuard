@@ -32,37 +32,40 @@ export function MetricTiles({tiles, active}: {tiles: {title: string; value: stri
   </article>)}</div>
 }
 
-export function Telemetry({ rooms, stamp, period, setPeriod, history, single = false, elapsed = false }: { rooms: {id:string}[]; stamp: number; period: number; setPeriod: (n: number) => void; history: Sample[]; single?: boolean; elapsed?: boolean }) {
+export function Telemetry({ rooms, stamp, period, setPeriod, history, single = false, elapsed = false }: { rooms: {id:string}[]; stamp: number; period: number; setPeriod: (n: number) => void; history: (Sample & {optical?:number|null})[]; single?: boolean; elapsed?: boolean }) {
   const formatTime = elapsed ? (ms: number) => '+' + (ms / 1000) + 's' : clock
   const gradientId = useId()
   const [signal, setSignal] = useState('environment')
-  const showMq2 = single && signal === 'mq2'
+  const showAdc = single && signal !== 'environment'
+  const adcLabel = signal === 'optical' ? 'Flame' : 'MQ-2'
+  const adcField = signal === 'optical' ? 'optical' : 'mq2'
   const data = makeHistory(rooms, elapsed ? Infinity : period, stamp, history)
-  const hasData = data.some(point => showMq2 ? point.mq2 !== null : point.temperature !== null || point.humidity !== null)
+    .map((point,i)=>({...point, optical:elapsed ? history[i]?.optical ?? null : null}))
+  const hasData = data.some(point => showAdc ? point[adcField] !== null : point.temperature !== null || point.humidity !== null)
   const tempLow = Math.min(18, ...data.map(point => point.temperature ?? 18))
   const tempHigh = Math.max(34, ...data.map(point => point.temperature ?? 34))
   const humidityLow = Math.min(35, ...data.map(point => point.humidity ?? 35))
   const humidityHigh = Math.max(65, ...data.map(point => point.humidity ?? 65))
   return <section className="panel chart-panel">
     <div className="panel-head flex-wrap">
-      <div className="flex items-start gap-3"><span className="section-icon"><Activity size={18} /></span><div><h2>Environmental trends</h2><p>{elapsed ? rooms[0].id + ' · source elapsed seconds' : showMq2 ? 'Simulated raw ADC · not calibrated' : single ? 'Room temperature and humidity' : 'Live temperature and humidity averages'}</p></div></div>
+      <div className="flex items-start gap-3"><span className="section-icon"><Activity size={18} /></span><div><h2>Environmental trends</h2><p>{elapsed ? rooms[0].id + ' · source elapsed seconds' : showAdc ? 'Simulated raw ADC · not calibrated' : single ? 'Room temperature and humidity' : 'Live temperature and humidity averages'}</p></div></div>
       <div className="flex flex-wrap gap-2">
-      {single && <div className="select-wrap"><select aria-label="Sensor history signal" value={signal} onChange={event => setSignal(event.target.value)}><option value="environment">Temp. &amp; humidity</option><option value="mq2">MQ-2 (raw ADC)</option></select><ChevronDown size={14} /></div>}
+      {single && <div className="select-wrap"><select aria-label="Sensor history signal" value={signal} onChange={event => setSignal(event.target.value)}><option value="environment">Temp. &amp; humidity</option><option value="mq2">MQ-2 (raw ADC)</option>{elapsed && <option value="optical">Flame (raw ADC)</option>}</select><ChevronDown size={14} /></div>}
       {elapsed ? <span className="muted self-center">{data.length ? '+' + data[0].time/1000 + 's to +' + stamp/1000 + 's' : 'No page data'}</span> : <div className="select-wrap"><select aria-label="Sensor history time range" value={period} onChange={event => setPeriod(Number(event.target.value))}><option value={30}>Last 30 min</option><option value={60}>Last hour</option><option value={360}>Last 6 hours</option></select><ChevronDown size={14} /></div>}
       </div>
     </div>
-    <div className="chart-legend">{showMq2 ? <span><i className="legend-temp" />MQ-2 (raw ADC)</span> : <><span><i className="legend-temp" />Temperature</span><span><i className="legend-humidity" />Humidity</span></>}</div>
-    {hasData ? <div className="chart-area" role="group" aria-label={showMq2 ? 'Simulated MQ-2 raw ADC time series' : 'Simulated temperature and humidity time series'}>
+    <div className="chart-legend">{showAdc ? <span><i className="legend-temp" />{adcLabel} (raw ADC)</span> : <><span><i className="legend-temp" />Temperature</span><span><i className="legend-humidity" />Humidity</span></>}</div>
+    {hasData ? <div className="chart-area" role="group" aria-label={(elapsed ? 'Room ' : 'Simulated ') + (showAdc ? adcLabel+' raw ADC time series' : 'temperature and humidity time series')}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <AreaChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fb894e" stopOpacity={.22} /><stop offset="100%" stopColor="#fb894e" stopOpacity={0} /></linearGradient></defs>
           <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
           <XAxis dataKey="time" type="number" scale={elapsed ? 'linear' : 'time'} domain={[elapsed ? Math.min(data[0].time,stamp-1) : stamp - period * 60_000, stamp]} tickCount={6} tickFormatter={formatTime} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} interval="preserveStartEnd" minTickGap={23} tickMargin={11} />
-          <YAxis yAxisId="primary" width={showMq2 ? 42 : 37} domain={showMq2 ? [0, 'auto'] : [tempLow, tempHigh]} tickCount={5} tickFormatter={v => showMq2 ? `${v}` : `${v}°`} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />
-          {!showMq2 && <YAxis yAxisId="humidity" orientation="right" width={40} domain={[humidityLow, humidityHigh]} tickCount={5} tickFormatter={v => `${v}%`} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />}
+          <YAxis yAxisId="primary" width={showAdc ? 42 : 37} domain={showAdc ? [0, 'auto'] : [tempLow, tempHigh]} tickCount={5} tickFormatter={v => showAdc ? `${v}` : `${v}°`} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />
+          {!showAdc && <YAxis yAxisId="humidity" orientation="right" width={40} domain={[humidityLow, humidityHigh]} tickCount={5} tickFormatter={v => `${v}%`} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />}
           <Tooltip labelFormatter={v => formatTime(Number(v))} contentStyle={{ background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 10, color: 'var(--text)' }} labelStyle={{ color: 'var(--text)' }} />
-          <Area yAxisId="primary" type="monotone" dataKey={showMq2 ? 'mq2' : 'temperature'} name={showMq2 ? 'MQ-2' : 'Temperature'} unit={showMq2 ? ' ADC' : '°C'} stroke="var(--chart-orange)" strokeWidth={2.4} fill={`url(#${gradientId})`} isAnimationActive={false} />
-          {!showMq2 && <Area yAxisId="humidity" type="monotone" dataKey="humidity" name="Humidity" unit="%" stroke="var(--chart-cyan)" strokeWidth={2.2} fill="none" isAnimationActive={false} />}
+          <Area yAxisId="primary" type="monotone" dataKey={showAdc ? adcField : 'temperature'} name={showAdc ? adcLabel : 'Temperature'} unit={showAdc ? ' ADC' : '°C'} stroke="var(--chart-orange)" strokeWidth={2.4} fill={`url(#${gradientId})`} isAnimationActive={false} />
+          {!showAdc && <Area yAxisId="humidity" type="monotone" dataKey="humidity" name="Humidity" unit="%" stroke="var(--chart-cyan)" strokeWidth={2.2} fill="none" isAnimationActive={false} />}
         </AreaChart>
       </ResponsiveContainer>
     </div> : <div className="empty chart-area"><WifiOff size={22} />No available readings for this selection.</div>}

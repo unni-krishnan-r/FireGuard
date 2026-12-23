@@ -40,10 +40,17 @@ def snapshot(rt, now):
     else:
         sync = "unknown"
     detection = "unavailable" if not running else "healthy" if rt.counts["processed"] else "unknown"
-    return dict(schema=SCHEMA, binding=binding.public(), detection=detection,
+    if acquisition == "healthy" and h.get("coverage_degraded"):
+        acquisition = "degraded"
+    report = dict(schema=SCHEMA, binding=binding.public(), detection=detection,
                 acquisition=acquisition, sync=sync, storage=storage,
                 pending=h.get("pending"), deferred=h.get("deferred"), dead=h.get("dead"),
                 updated_ms=int(now*1000), expires_ms=int(now*1000)+TTL*1000)
+    if "freshness" in h:
+        report["fg3"] = {
+            room: dict(coverage=details["state"], review=bool(details["unresolved_critical"]))
+            for room, details in h["freshness"].items()}
+    return report
 
 
 def adapter(binding):

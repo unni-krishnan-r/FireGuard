@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "fg3": {
+      "$acquisition": {
+        "$room": {
+          "up": {
+            ".read": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'password' && auth.token.fg3_acquisition == $acquisition && auth.token.fg3_room == $room && auth.token.fg3_role == 'engine'",
+            ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'password' && auth.token.fg3_acquisition == $acquisition && auth.token.fg3_room == $room && auth.token.fg3_role == 'gateway' && newData.exists()",
+            ".validate": "newData.isString() && ((newData.val().length == 174 && newData.val().matches(/^DATA3,46473344[0-9a-f]+$/)) || (newData.val().length == 142 && newData.val().matches(/^DATA3,46473350[0-9a-f]+$/)))"
+          },
+          "ask": {
+            ".read": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'password' && auth.token.fg3_acquisition == $acquisition && auth.token.fg3_room == $room && auth.token.fg3_role == 'gateway'",
+            ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider == 'password' && auth.token.fg3_acquisition == $acquisition && auth.token.fg3_room == $room && auth.token.fg3_role == 'engine' && newData.exists()",
+            ".validate": "newData.isString() && (newData.val().length == 141 && newData.val().matches(/^ASK3,46473351[0-9a-f]+$/))"
+          }
+        }
+      }
+    }
+  }
+}

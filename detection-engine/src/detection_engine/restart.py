@@ -16,10 +16,12 @@ LOG = logging.getLogger("fireguard")
 
 
 class RestartRuntime(Runtime):
+    _requires_destination = False
+
     def __init__(self, cfg, keys, *, reviewers=None):
         if (not cfg.binding or set(keys) != set(cfg.binding.rooms)
-                or len(keys) > cfg.settings.capacity or cfg.binding.destination):
-            raise ValueError("FG3 requires a local bound checkpoint")
+                or len(keys) > cfg.settings.capacity or bool(cfg.binding.destination) != self._requires_destination):
+            raise ValueError("FG3 checkpoint destination mismatch")
         self.gate = Gate(keys)
         self.coverage = dict.fromkeys(keys, "unverified")
         self.outgoing = {}
