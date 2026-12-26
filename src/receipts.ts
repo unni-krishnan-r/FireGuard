@@ -145,14 +145,18 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
       mq2: sensor(f.mq2_adc, 0, 4095, true), optical: sensor(f.flame_adc, 0, 4095, true)}
     if (fg3) {
       const {severity,health:quality,incident,recovery,faults,stale_ms} = fg3
+      // A receiver restart discards the clean streak but retains the active peak.
+      const pendingRecovery = recovery === 'provisional' || recovery === 'requalifying'
       if (!severities.includes(severity) || !health.includes(quality) ||
           (['WATCH','WARNING','CRITICAL'].includes(severity) ? !identifier(incident) : incident !== null) ||
           !Number.isSafeInteger(stale_ms) || stale_ms <= 0 ||
-          !['none','provisional','continuity_guard'].includes(recovery) || !Array.isArray(faults) ||
+          (pendingRecovery ? quality !== 'RECOVERING' || !identifier(incident) :
+            !['none','continuity_guard'].includes(recovery)) || !Array.isArray(faults) ||
           faults.some(code => typeof code !== 'string' ||
             !/^(TEMP|HUM|GAS|OPTICAL)_(INVALID|UNAVAILABLE|STALE|SATURATED|STUCK|POLARITY_UNKNOWN|DIRECTION_CONFLICT)$/.test(code)))
         throw Error('Invalid FG3 decision')
-      const caution = recovery === 'continuity_guard' ? 'Recovery reported · continuity guarded' : recoveryCaution(faults,quality)
+      const caution = pendingRecovery ? 'Recovery pending confirmation' :
+        recovery === 'continuity_guard' ? 'Recovery reported · continuity guarded' : recoveryCaution(faults,quality)
       reading.verified = {transport:fg3.transport, ms:fg3.verified_ms, staleMs:stale_ms, faults,
         state:{at, room, kind:'health', severity, health:quality, action:'state', incident, caution}}
     }

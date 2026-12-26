@@ -47,7 +47,7 @@ def provision():
             {"operator": True}, timeout=2, retry=None)
 
 
-def feed(rt, n):
+def feed(rt, n, *, zero_gas=False):
     stage = (n-1) % 24
     for i, room in enumerate(ROOMS):
         variation = (n+i) % 4
@@ -56,6 +56,8 @@ def feed(rt, n):
             gas = 805
         if i == 1 and stage in (3, 4):
             gas = -1
+        if i == 2 and zero_gas:
+            gas = 0
         temp = 66 if i == 0 and stage == 3 else 26 + variation/10
         send(rt, wire(1, n, room, t=temp, h=53+variation/10, g=gas, o=1850+variation), 2*n)
 
@@ -78,6 +80,14 @@ def main(phase):
     require_emulators()
     work = Path(os.environ["FG_TEST_DB"]).parent
     cfg = replace(config(work/"fg3.sqlite"), binding=BIND)
+    if phase == "offline":
+        # Restart at the confirmation boundary while Firestore is down. All
+        # intermediate decisions will be in the browser's sample window.
+        with FG3EmulatorRuntime(cfg, KEYS) as rt:
+            assert rt.health()["active"] == 1
+            for n in range(5, 9):
+                send(rt, wire(1, n, g=310+n), 2*n)
+            assert rt.health()["freshness"][R]["recovery"] == "provisional"
     with FG3EmulatorRuntime(cfg, KEYS) as rt:
         if phase == "first":
             provision()
@@ -85,7 +95,7 @@ def main(phase):
                 return demo(rt)
             check(work, "login")
             for n in range(1, 5):
-                feed(rt, n)
+                feed(rt, n, zero_gas=n == 4)
             rt.process(item(wire(1, 4, t=66), 9))
             assert not rt.requests() and rt.health()["active"] == 1
             # Lose an ACK after remote create. The worker must read back an exact duplicate.
@@ -94,10 +104,11 @@ def main(phase):
                 assert sdk.send(json.loads(row[0])).accepted and sdk.status == "created"
         elif phase == "offline":
             assert rt.health()["active"] == 1
-            for n in range(5, 10):
+            assert rt.health()["freshness"][R]["recovery"] == "requalifying"
+            for n in range(9, 14):
                 send(rt, wire(1, n, g=310+n), 2*n)
-            tick(rt, 24, ROOMS[1])
-            tick(rt, 24, ROOMS[2])
+            tick(rt, 28, ROOMS[1])
+            tick(rt, 28, ROOMS[2])
             assert rt.counts["close"] == 1
             count = rt.health()["outstanding"]
             worker, _ = rt.start_emulator(attempts=20)
@@ -121,11 +132,16 @@ def main(phase):
             events = [json.loads(doc.get("body")) for doc in docs]
             assert all(m["synthetic"] and m["idempotency_key"] == d.id for m, d in zip(events, docs))
             samples = [m for m in events if m["kind"] == "telemetry"]
-            assert len(samples) == 17 and {m["room"] for m in samples} == set(ROOMS)
+            assert len(samples) == 21 and {m["room"] for m in samples} == set(ROOMS)
             incidents = sorted((m for m in events if m["kind"] == "incident"), key=lambda m: m["at_s"])
             assert [m["payload"]["action"] for m in incidents] == ["open", "escalate", "close"]
             assert {m["room"] for m in incidents} == {R}
             assert len({m["payload"]["incident_id"] for m in incidents}) == 1
+            held = [m for m in samples if m["payload"]["fg3"]["recovery"] == "requalifying"]
+            assert sorted(m["payload"]["sequence"] for m in held) == [9, 10, 11]
+            assert all(m["room"] == R and m["payload"]["fg3"]["severity"] == "CRITICAL"
+                       and m["payload"]["fg3"]["incident"] == incidents[0]["payload"]["incident_id"]
+                       for m in held)
             print("Verified", len(events), "unique receipts and one incident across restart", flush=True)
         check(work, "fg3Closure")
 

@@ -11,15 +11,18 @@ import assert from 'node:assert/strict'
 const local = '127.0.0.1'
 const fg3 = process.env.FG_EMULATOR_SCENARIO === '--fg3'
 const loopback = process.env.FG_EMULATOR_SCENARIO === '--local'
-const server = loopback ? null : await preview({preview:{host:local, port:8443, strictPort:true},logLevel:'silent',
+// The automated FG3 fixture must never reuse the operational viewer's origin.
+const server = loopback ? null : await preview({preview:{host:local, port:fg3 ? 0 : 8443, strictPort:true},logLevel:'silent',
   build:fg3 ? {outDir:join(dirname(process.env.FG_TEST_DB),'web')} : {}})
+const address = server?.httpServer.address()
+if (fg3) assert(address.address === local && address.port > 0 && address.port !== 8443)
 const profile = await mkdtemp(join(dirname(process.env.FG_TEST_DB), 'chrome-'))
 const browser = spawn(join(process.env.ProgramFiles, 'Google/Chrome/Application/chrome.exe'), [
   '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--user-data-dir='+profile, '--remote-debugging-address='+local, '--remote-debugging-port=0', 'about:blank',
 ], {windowsHide:true, stdio:'ignore'})
 const ended = once(browser,'exit')
-const url = 'http://127.0.0.1:8443/?mode=emulator'+(fg3 ? '&session=fg3' : '')
+const url = loopback ? null : 'http://'+local+':'+address.port+'/?mode=emulator'+(fg3 ? '&session=fg3' : '')
 let socket, serial=0
 const pending = new Map()
 
@@ -95,6 +98,9 @@ async function run({action,email,password}) {
       assert(/\d{4}-\d\d-\d\dT.*Z/.test(rows[0]))
       assert(rows[1].includes('DEGRADED') && rows[1].includes('Unavailable'))
       assert(!rows[2].includes('CRITICAL') && rows[2].includes('B41-F1-R3'))
+      assert(rows[2].includes('GAS SATURATED') && rows[2].includes('DEGRADED'))
+      assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("td[data-label=\\"MQ-2 ADC\\"]"),c=>c.innerText)'),
+        ['310','Unavailable','0'])
       await visible('Emergency alert · B41-F1-R1')
       assert.equal(await evaluate('document.querySelectorAll(".room-alert[role=alert]").length'),1)
       await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})

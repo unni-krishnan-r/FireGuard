@@ -202,6 +202,9 @@ void setup() {
     return;
   }
   analogReadResolution(12);
+  // Both AO inputs use the same range. Core 3.3.0 attaches each channel on
+  // its first analogRead, so per-pin configuration here would be ignored.
+  analogSetAttenuation(ADC_11db);
 
   if (ENABLE_DHT22) {
 
@@ -214,10 +217,6 @@ void setup() {
 
     pinMode(FLAME_AO_PIN, INPUT);
 
-    analogSetPinAttenuation(
-      FLAME_AO_PIN, ADC_11db
-    );
-
     if (ENABLE_FLAME_DIGITAL) {
 
       pinMode(FLAME_DO_PIN, INPUT);
@@ -229,10 +228,6 @@ void setup() {
   if (ENABLE_MQ2) {
 
     pinMode(MQ2_AO_PIN, INPUT);
-
-    analogSetPinAttenuation(
-      MQ2_AO_PIN, ADC_11db
-    );
 
     mq2StartTime = millis();
 

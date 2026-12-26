@@ -1,5 +1,12 @@
 # FireGuard telemetry and offline integration candidate
 
+**Day 4 · 23 December 2026** — [Final software checkpoint](docs/day4-final-checkpoint.md)
+and [supervised hardware checklist](docs/day4-final-checkpoint.md#supervised-hardware-checklist).
+All 680 Python and 23 Node tests passed. The corrected Room1 synthetic build passed
+NVS linkage and app0 size checks. Physical MQ-2 zero, optical polarity, installed
+firmware pairing and ambient proof continuity remain unresolved. Deployment and
+automatic clearance remain on hold. Earlier instructions below describe the offline candidate.
+
 Member 1 offline ingestion workspace for Windows AMD64 and Python 3.13.14.
 No hardware, backend or frontend is needed for the offline commands here.
 

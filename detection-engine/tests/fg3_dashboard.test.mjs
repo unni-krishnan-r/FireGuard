@@ -32,6 +32,19 @@ test('only an opted-in synthetic session accepts a verified projection',async()=
   assert.equal(statusState(session,{...report,fg3:{}},true,10000),'Unavailable')
 })
 
+test('restart during provisional recovery retains the active peak while requalifying',async()=>{
+  const incident = id.slice(0,24)
+  const held = {...fg3,incident,health:'RECOVERING',severity:'CRITICAL',recovery:'requalifying'}
+  const last = await sample(held)
+  const [first,other] = project(session,[last]).rooms
+  assert.equal(first.active,incident)
+  assert.equal(first.state.severity,'CRITICAL')
+  assert.equal(first.state.caution,'Recovery pending confirmation')
+  assert.equal(other.active,null)
+  for (const invalid of [{recovery:'other'},{health:'HEALTHY'},{severity:'NORMAL',incident:null}])
+    await assert.rejects(sample({...held,...invalid}))
+})
+
 test('verification time controls stale backlog, missing status, review and room silence',async()=>{
   const last = await sample(fg3)
   const {rooms} = project(session,[last])
