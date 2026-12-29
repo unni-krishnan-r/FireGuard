@@ -19,6 +19,7 @@ declare const __FIREGUARD_RELEASE__: ReturnType<typeof import('./commissioning')
 const local = new URLSearchParams(location.search).get('mode') === 'local'
 const live = new URLSearchParams(location.search).get('mode') === 'operational'
 const release = __FIREGUARD_RELEASE__
+const phoneDrill = live && release?.options.projectId === 'fireguard-h52-7b4c91'
 const exercise = !live && !local && !release && new URLSearchParams(location.search).get('drill')==='1'
 const sessions: Session[] = live && release ? [release.registration] : demos
 
@@ -48,9 +49,9 @@ function Login({brand}: {brand: ReactNode}) {
     } catch { setError(true) }
   }
   return <div className="login-screen"><form className="panel login-panel" onSubmit={login}>
-    {brand}<span className="simulation">{live ? 'Operational · '+release!.options.projectId : 'Local Firebase emulator · Synthetic only'}</span>
-    <h1>Open session viewer</h1>
-    <p className="muted">{live ? 'Use the verified operator account for this project.' : 'Use a disposable emulator account. Never enter a real password.'}</p>
+    {brand}<span className="simulation">{phoneDrill ? 'SIMULATION · No emergency dispatch' : live ? 'Operational · '+release!.options.projectId : 'Local Firebase emulator · Synthetic only'}</span>
+    <h1>{phoneDrill ? 'Phone notification drill' : 'Open session viewer'}</h1>
+    <p className="muted">{phoneDrill ? 'Use the assigned test account for this phone.' : live ? 'Use the verified operator account for this project.' : 'Use a disposable emulator account. Never enter a real password.'}</p>
     {exercise && <p>Open this URL in two separate windows. Sign in as user@example.invalid in one and officer@example.invalid in the other.</p>}
     <label className="form-field w-full">Email<input required type="email" name="email" autoComplete="off" /></label>
     <label className="form-field w-full">Password<input required type="password" name="password" autoComplete="off" /></label>
@@ -107,7 +108,7 @@ export default function Emulator({brand}: {brand: ReactNode}) {
 }
 
 function FirebaseViewer({brand}: {brand: ReactNode}) {
-  const buildings = new URLSearchParams(location.search).get('buildings')==='1'
+  const buildings = phoneDrill || new URLSearchParams(location.search).get('buildings')==='1'
   const [uid, setUid] = useState<string | null>()
   const [session, setSession] = useState(() => sessions.find(s =>
     !live && s.fg3 && new URLSearchParams(location.search).get('session') === 'fg3') ?? sessions[0])
@@ -120,8 +121,8 @@ function FirebaseViewer({brand}: {brand: ReactNode}) {
   return <>
     <header className="topbar flex-wrap py-3">{brand}
       <div className="flex gap-3 items-center flex-wrap">
-        <span className="simulation">{live ? 'Operational · '+release!.options.projectId : 'Synthetic · Firebase emulator'}</span>
-        {live && <a href={buildings?'?mode=operational':'?mode=operational&buildings=1'}>{buildings?'Session viewer':'Building records'}</a>}
+        <span className="simulation">{phoneDrill ? 'SIMULATION · No dispatch' : live ? 'Operational · '+release!.options.projectId : 'Synthetic · Firebase emulator'}</span>
+        {live && !phoneDrill && <a href={buildings?'?mode=operational':'?mode=operational&buildings=1'}>{buildings?'Session viewer':'Building records'}</a>}
         <a href="?mode=simulation">Standalone simulation</a>
         <Button onClick={async () => {
           if (live && release?.vapidKey && 'caches' in window) await caches.delete('fireguard-channels').catch(()=>false)
@@ -221,6 +222,7 @@ function SessionOverview({session,feed,recipient}: {session:Session; feed:Return
         <TriangleAlert size={22}/>
         <div>{assigned && <p>Detected · {recipient.role==='officer'?'Responsible officer':'User'} notification</p>}
           <strong>{binding.environment==='synthetic'?'Simulated · ':''}{critical?'Emergency alert':'Active incident'} · {room.id} · {room.state?.severity}</strong>
+          {binding.environment==='operational' && <p>Experimental detector alert · Fire unconfirmed. Check sensor faults and freshness.</p>}
           <p className="break-all">{historical?'Last known state · Check connection':'Last reported state'} · Incident {room.active} · On-screen only</p>
           <p>{incidentTime(view.incidents,room.active!,room.last)}</p></div>
         {assigned && (acknowledged===room.active ? <span>Acknowledged on this screen only</span> :

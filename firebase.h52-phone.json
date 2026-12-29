@@ -1,0 +1,16 @@
+{
+  "hosting": {
+    "site": "fireguard-h52-7b4c91",
+    "public": "detection-engine/generated/h52-phone",
+    "ignore": ["**/.*", "**/node_modules/**", "**/*.map"],
+    "headers": [
+      {"source": "**", "headers": [
+        {"key":"X-Content-Type-Options","value":"nosniff"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"Content-Security-Policy","value":"frame-ancestors 'none'; object-src 'none'; base-uri 'self'"}
+      ]},
+      {"source": "/fireguard-sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},
+      {"source": "/index.html","headers":[{"key":"Cache-Control","value":"no-cache"}]}
+    ]
+  }
+}

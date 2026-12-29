@@ -93,7 +93,9 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
         AND d.simulatedAt IS NOT NULL) AS simulated,
         EXISTS(SELECT 1 FROM deliveries d WHERE d.incident=i.id AND d.login=x.login AND d.attempts>=6
           AND d.simulatedAt IS NULL AND d.transition=CASE WHEN i.resolved IS NULL THEN 'open' ELSE 'resolved' END) AS failed,
-        b.name AS buildingName,r.name AS roomName
+        b.name AS buildingName,r.name AS roomName,
+        (SELECT severity FROM incident_peaks WHERE incident=i.id) AS severity,
+        (SELECT confirmed FROM personal_receipts WHERE incident=i.id AND login=x.login) AS confirmed
       FROM inbox x JOIN incidents i ON i.id=x.incident JOIN buildings b ON b.id=i.building
       JOIN rooms r ON r.id=i.roomId WHERE x.login=? ORDER BY i.resolved IS NULL DESC,i.opened DESC`,
       login,
@@ -111,7 +113,8 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
     )
     const rooms = all('SELECT id,name,code,floorId FROM rooms WHERE building=? ORDER BY rowid', id)
     const devices = all(
-      `SELECT d.id,d.gatewayId,d.roomId,f.enabled,f.hot FROM devices d
+      `SELECT d.id,d.gatewayId,d.roomId,f.enabled,f.hot,
+        (SELECT sampled FROM sample_heads WHERE node=d.id) AS lastSeen FROM devices d
       JOIN fixtures f ON f.id=d.id WHERE d.building=? ORDER BY d.rowid`,
       id,
     )
@@ -120,7 +123,8 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
       if (device.online && device.roomId) device.sample = live.get(device.id)
     }
     const incidents = all(
-      `SELECT id,roomId,opened,resolved,acknowledgedBy FROM incidents
+      `SELECT id,roomId,opened,resolved,acknowledgedBy,
+        (SELECT severity FROM incident_peaks WHERE incident=incidents.id) AS severity FROM incidents
       WHERE building=? AND (resolved IS NULL OR id IN
         (SELECT id FROM incidents WHERE building=? AND resolved IS NOT NULL ORDER BY opened DESC LIMIT 100))
       ORDER BY resolved IS NULL DESC,opened DESC`,
@@ -140,6 +144,19 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
       return { building: id }
     }
     const role = one('SELECT role FROM members WHERE building=? AND login=?', field(building), login)?.role
+    if (role && action === 'confirm') {
+      requireValue(
+        run(
+          `INSERT OR IGNORE INTO personal_receipts
+           SELECT x.building,x.login,x.incident,? FROM inbox x JOIN incidents i ON i.id=x.incident
+           WHERE x.building=? AND x.login=? AND x.incident=? AND i.resolved IS NULL`,
+          now(), building, login, field(data.id),
+        ).changes,
+        'Notification unavailable or already acknowledged.',
+        409,
+      )
+      return {}
+    }
     if (role && action === 'dismiss') {
       requireValue(
         run(
@@ -232,13 +249,14 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
         break
       }
       case 'power':
+      case 'warning':
       case 'heat': {
         const device = field(data.deviceId)
         const row = one('SELECT roomId FROM devices WHERE id=? AND building=?', device, building)
         requireValue(row && typeof data.value === 'boolean', 'Unknown device or value.')
-        if (action === 'heat') {
+        if (action === 'heat' || action === 'warning') {
           requireValue(row.roomId, 'Select a room node.')
-          run('UPDATE fixtures SET hot=? WHERE id=?', Number(data.value), device)
+          run('UPDATE fixtures SET hot=? WHERE id=?', data.value ? (action === 'warning' ? 2 : 1) : 0, device)
         } else {
           run('UPDATE fixtures SET enabled=? WHERE id=?', Number(data.value), device)
           live.delete(device)
@@ -274,17 +292,16 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
   function heartbeat(id, secret, sample, gatewayId = null, at = now()) {
     const device = route.get(id, digest(secret))
     if (!device || device.gatewayId !== gatewayId || (gatewayId && !online(gatewayId))) return false
-    if (device.roomId) {
-      const advanced = run(
-        `INSERT INTO sample_heads VALUES(?,?) ON CONFLICT(node)
+    const advanced = run(
+      `INSERT INTO sample_heads VALUES(?,?) ON CONFLICT(node)
         DO UPDATE SET sampled=excluded.sampled WHERE sampled<excluded.sampled`,
-        id,
-        at,
-      )
+      id, at,
+    )
+    if (device.roomId) {
       if (!advanced.changes) return false
       const active = current.get(device.roomId)
       const status = roomStatus(sample)
-      if (!active && status === 'critical') {
+      if (!active && (status === 'warning' || status === 'critical')) {
         const incident = randomUUID()
         run(
           'INSERT INTO incidents(id,building,roomId,opened) VALUES(?,?,?,?)',
@@ -293,8 +310,11 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
           device.roomId,
           at,
         )
+        run('INSERT INTO incident_peaks VALUES(?,?)', incident, status)
         run('INSERT INTO inbox SELECT building,login,? FROM members WHERE building=?', incident, device.building)
         notifications.queue(incident, 'open')
+      } else if (active && status === 'critical') {
+        run("UPDATE incident_peaks SET severity='critical' WHERE incident=? AND severity='warning'", active.id)
       } else if (active && status === 'normal') {
         run('UPDATE incidents SET resolved=? WHERE id=?', at, active.id)
         notifications.queue(active.id, 'resolved')
@@ -341,7 +361,7 @@ export function registry(path = ':memory:', now = Date.now, cloud = null) {
             : reading(
                 {
                   code: device.id,
-                  temp: device.hot ? 45 : 24,
+                  temp: device.hot === 2 ? 34 : device.hot ? 45 : 24,
                   humidity: 50,
                   mq2: 410,
                   flame: false,

@@ -34,6 +34,7 @@ test('background worker scopes notifications, suppresses duplicates and labels d
   await send({mode:'live'})
   assert.equal(displayed.length,2)
   assert.doesNotMatch(displayed[1].title,/SIMULATION/)
+  assert.match(displayed[1].body,/Fire unconfirmed/)
   await channels.delete('/channels/North')
   await send({incident:'f'.repeat(24)})
   assert.equal(displayed.length,2)

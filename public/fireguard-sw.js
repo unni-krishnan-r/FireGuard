@@ -13,7 +13,7 @@ self.addEventListener('push', event => {
     const seen = await caches.open('fireguard-alerts')
     if (await seen.match('/seen/'+tag)) return
     await self.registration.showNotification((d.mode==='test'?'SIMULATION · ':'')+'FireGuard · '+d.severity,{
-      body: d.site+' · '+d.room+' · '+new Date(Number(d.at)).toLocaleString()+' · '+d.incident,
+      body: (d.mode==='live'?'Fire unconfirmed · ':'')+d.site+' · '+d.room+' · '+new Date(Number(d.at)).toLocaleString()+' · '+d.incident,
       tag, data:{site:d.site,mode:d.mode}
     })
     await seen.put('/seen/'+tag,new Response(d.at))

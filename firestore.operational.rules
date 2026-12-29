@@ -30,6 +30,16 @@ service cloud.firestore {
       }
       allow get: if assigned();
       match /members/{uid} { allow get: if assigned() && uid == request.auth.uid; }
+      // A personal receipt cannot change the incident or the shared responder acknowledgement.
+      match /members/{uid}/receipts/{id} {
+        function ownReceipt() { return assigned() && uid == request.auth.uid; }
+        allow get: if ownReceipt();
+        allow list: if ownReceipt() && request.query.limit <= 60;
+        allow create: if ownReceipt()
+          && get(/databases/$(database)/documents/environments/operational/buildings/$(site)/incidents/$(id)).data.action in ['open','escalate']
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+      }
       match /subscriptions/{uid} {
         function own() { return assigned() && uid == request.auth.uid; }
         allow get, delete: if own();

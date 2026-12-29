@@ -31,17 +31,17 @@ ENGINE = Path(__file__).resolve().parents[1]
 READY = re.compile(r"\[RX\] ready=1 channel_target=(?:[1-9]|1[0-3]) queued=\d+ rejected=\d+ bad=\d+ unknown=\d+ mismatch=\d+ overflow=\d+")
 
 
-def mounted_port():
+def mounted_port(board="ESP1"):
     """The operator verifies electrical isolation. USB inventory cannot measure it."""
-    if not sys.stdin.isatty():
+    if board not in ("ESP1","ESP-M") or not sys.stdin.isatty():
         raise ValueError("isolation hold")
     candidates = [p["device"] for p in ports() if (p["vid"], p["pid"]) == (0x10c4, 0xea60)]
     if len(candidates) != 1:
         raise ValueError("isolation hold")
     port, = candidates
-    print(f"Only adapter: {port}. Confirm mounted ESP1 in manual ROM, USB power only, "
-          "all external rails and signal paths isolated, ESP-M disconnected.")
-    if input("Type ISOLATED ESP1 or Ctrl+C to stop: ") != "ISOLATED ESP1":
+    print(f"Only adapter: {port}. Confirm mounted {board} in manual ROM, USB power only, "
+          "all external rails, grounds and signal paths isolated, other board disconnected.")
+    if input(f"Type ISOLATED {board} or Ctrl+C to stop: ") != f"ISOLATED {board}":
         raise ValueError("isolation hold")
     return port  # manual_rom checks again immediately before opening.
 

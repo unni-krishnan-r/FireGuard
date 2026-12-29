@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS inbox (
 CREATE TABLE IF NOT EXISTS sample_heads (
   node TEXT PRIMARY KEY REFERENCES devices(id), sampled INTEGER NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS incident_peaks (
+  incident TEXT PRIMARY KEY REFERENCES incidents(id),
+  severity TEXT NOT NULL CHECK(severity IN ('warning','critical'))
+) STRICT;
+CREATE TABLE IF NOT EXISTS personal_receipts (
+  building TEXT NOT NULL, login TEXT NOT NULL, incident TEXT NOT NULL, confirmed INTEGER NOT NULL,
+  PRIMARY KEY(login,building,incident),
+  FOREIGN KEY(login,building,incident) REFERENCES inbox(login,building,incident) ON DELETE CASCADE
+) STRICT;
 CREATE TABLE IF NOT EXISTS deliveries (
   building TEXT NOT NULL, login TEXT NOT NULL, incident TEXT NOT NULL,
   transition TEXT NOT NULL CHECK(transition IN ('open','resolved')),

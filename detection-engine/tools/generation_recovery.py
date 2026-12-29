@@ -27,6 +27,7 @@ from section1_reservation import inspect_rom, manual_rom, require, save_record, 
 # Public fingerprints of the guarded auto-channel-01 application and its
 # bootloader/partition/OTA selection ranges (never NVS or a merged image).
 APP = "ad1119ff1f2443227c7feebaa496cbd7668e148d1967fb4d5641de0345cd4203"
+GATEWAY_APP = "7a091de2bdbc546166ab951a7115954143ec0e68e0763be620486ba1ef1f9aff"
 LAYOUT = "d1a5133c8f774e877fccbbb3efbfe210fb501aad124319713807e87abf45a536"
 MAX = 2**64-1
 # Last authenticated commissioned cursor verified during the H4.15 handover.
@@ -204,6 +205,38 @@ def release(root):
             == regular(root/"pin/EnrollmentPin.h").read_bytes()
             and hashlib.sha256(merged[:0x9000]+merged[0xe000:0x10000]).hexdigest() == LAYOUT)
     return image, merged
+
+
+def gateway_release(root):
+    build = regular(regular(root.parent/"auto-channel-01")/"build-MainUnit")
+    image = regular(build/"MainUnit.ino.bin").read_bytes()
+    merged = regular(build/"MainUnit.ino.merged.bin").read_bytes()
+    guard = json.loads(regular(build/"deployment-guard.json").read_bytes(), object_pairs_hook=_unique)
+    require(len(image)==1067840 and hashlib.sha256(image).hexdigest()==guard["sha256"].lower()==GATEWAY_APP
+            and hashlib.sha256(merged[:0x9000]+merged[0xe000:0x10000]).hexdigest()==LAYOUT)
+    return image, merged
+
+
+def inspect_gateway(rom, mac, image, merged):
+    # MainUnit forwards Room1 reservations. It has no independent FG3 generation.
+    with stage("gateway identity and pinned application"):
+        require(bytes(rom.read_mac()).hex(":")==mac)
+        for start, data in ((0,merged[:0x9000]),(0xe000,merged[0xe000:0x10000]),(0x10000,image)):
+            require(rom.flash_md5sum(start,len(data)).lower()==hashlib.md5(data).hexdigest())
+        require(bytes(rom.read_mac()).hex(":")==mac)
+
+
+def diagnose_gateway(root, local, keys, before, port):
+    require(sys.stdin.isatty())
+    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        identities = json.loads(_Protected(root.parent/"C3C-identities.dpapi").read_bytes().decode("utf-8-sig"))
+        mac = identities["ESP-M"]["station_mac"].lower()
+        require(mac==json.loads(regular(root/"plan.json").read_bytes(),object_pairs_hook=_unique)["gateway"]["mac"].lower())
+        image, merged = gateway_release(root)
+        with manual_rom(root.parent, port, mac) as rom:
+            inspect_gateway(rom, mac, image, merged)
+    require(snapshot(root,local,keys)==before)
+    print("ESP-M ROM identity, layout and pinned application verified. No flash or reset.")
 
 
 def inspect_device(root, rom, key):

@@ -295,6 +295,31 @@ def test_duplicate_late_proof_peer_boot_and_disconnect(site):
         assert json.loads(Projection(rt).data)["report"]["fg3"][R]["coverage"] == "verified"
 
 
+@pytest.mark.parametrize("mismatch", [None, "station", "layout", "app", "after"])
+def test_gateway_read_only_inspection(mismatch):
+    mac=bytes(range(6))
+    merged=b"X"*0x10000
+    image=b"test"
+    reads=[]
+    identities=iter([bytes(6) if mismatch=="station" else mac, bytes(6) if mismatch=="after" else mac])
+    def digest(start,length):
+        reads.append((start,length))
+        data=image if start==0x10000 else merged[start:start+length]
+        if (mismatch=="app" and start==0x10000) or (mismatch=="layout" and start==0xe000):
+            data=b"wrong"
+        return hashlib.md5(data).hexdigest()
+    rom=SimpleNamespace(read_mac=lambda:next(identities),flash_md5sum=digest)
+    if mismatch:
+        from section1_reservation import InspectionHold
+        with pytest.raises(InspectionHold):
+            rec.inspect_gateway(rom,mac.hex(":"),image,merged)
+    else:
+        rec.inspect_gateway(rom,mac.hex(":"),image,merged)
+        assert reads==[(0,0x9000),(0xe000,0x2000),(0x10000,len(image))]
+    if mismatch=="station":
+        assert not reads
+
+
 def test_device_mac_and_application_hold():
     from section1_reservation import inspect_rom
     rom = SimpleNamespace(read_mac=lambda: bytes(6), flash_md5sum=lambda *_: hashlib.md5(b"bad").hexdigest())

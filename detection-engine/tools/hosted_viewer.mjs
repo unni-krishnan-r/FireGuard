@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 import {approvedViewer} from '../../src/commissioning.ts'
 
 const [directory,flag]=process.argv.slice(2)
-if(!directory || (flag && !['--fixture','--session'].includes(flag))) throw Error('Expected release directory or --fixture')
+if(!directory || (flag && !['--fixture','--session','--phone'].includes(flag))) throw Error('Expected release directory or --fixture')
 const fixture=flag==='--fixture'
 const json=path=>JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''))
 let viewer
@@ -24,9 +24,12 @@ if (fixture) {
 }
 const approved=approvedViewer(viewer,viewer.origin)
 if(!approved || !approved.registration.fg3 || !approved.registration.binding.relay) throw Error('Invalid viewer')
+const phone=flag==='--phone'
+if(phone !== (approved.options.projectId==='fireguard-h52-7b4c91') ||
+    (phone && approved.registration.site!=='SIMULATION')) throw Error('Phone drill project mismatch')
 process.env.FIREGUARD_VIEWER_JSON=JSON.stringify(viewer)
 process.env.FIREGUARD_VIEWER_ORIGIN=viewer.origin
-const outDir=resolve('detection-engine/generated',fixture?'hosted-fixture':flag==='--session'?'h51-session':'hosted')
+const outDir=resolve('detection-engine/generated',phone?'h52-phone':fixture?'hosted-fixture':flag==='--session'?'h51-session':'hosted')
 await build({build:{outDir,emptyOutDir:true}})
 if(!existsSync(join(outDir,'fireguard-sw.js'))) throw Error('Missing browser worker')
 console.log('Built only',viewer.origin,outDir)

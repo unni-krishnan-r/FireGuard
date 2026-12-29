@@ -78,8 +78,19 @@ function decode(site: string, series: string, id: string, data: DocumentData): R
 }
 
 function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid: string; vapidKey?:string }) {
+  const drill = db.app.options.projectId === 'fireguard-h52-7b4c91'
   const [acks,setAcks] = useState<string[]>([])
+  const [received, setReceived] = useState<string[]>()
   const [notice,setNotice] = useState('')
+  const receipts = collection(db, 'environments/operational/buildings', site, 'members', uid, 'receipts')
+  async function confirmReceipt(id: string) {
+    try {
+      await setDoc(doc(receipts, id), { at: serverTimestamp() })
+      setNotice('Personal receipt saved. Resolution requires a verified clear.')
+    } catch {
+      setNotice('Receipt unconfirmed. Check your connection and current incident status.')
+    }
+  }
   const acknowledgements = collection(db,'environments/operational/buildings/'+site+'/acknowledgements')
   async function acknowledge(id:string) {
     try {
@@ -110,6 +121,9 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
       )
     }
     const options = { includeMetadataChanges: true }
+    stops.push(onSnapshot(query(receipts, orderBy('at', 'desc'), limit(60)), options,
+      s => setReceived(s.metadata.fromCache || s.metadata.hasPendingWrites ? undefined : s.docs.map(d => d.id)),
+      () => setNotice('Personal receipts unavailable.')))
     stops.push(onSnapshot(query(acknowledgements,orderBy('at','desc'),limit(60)), options,
       s=>setAcks(s.metadata.fromCache || s.metadata.hasPendingWrites ? [] : s.docs.map(d=>d.id)),
       ()=>setNotice('Acknowledgements unavailable.')))
@@ -158,19 +172,26 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
       {vapidKey && <PushSettings db={db} site={site} uid={uid} vapidKey={vapidKey}/>}
       {!vapidKey && <p>Background push disabled for this build.</p>}
       {notice && <p role="status">{notice}</p>}
+      <section className="grid gap-3" aria-label="Notification inbox">
+      <h2>Notification inbox</h2>
+      {!records.incidents.some(r => r.action !== 'close') && <p>No open alerts in recent records.</p>}
       {records.incidents.filter(r=>r.action!=='close').map(r=>(
         <section key={r.id} role="alert" className="panel p-4 text-alert">
           <strong>{r.severity} · {site} · {r.room}</strong>
+          <p>{drill ? 'Simulated incident · No emergency dispatch' : 'Experimental detector alert · Fire unconfirmed. Check sensor faults and freshness.'}</p>
           <p>Last reported open · {fullDate(r.verifiedMs)} · {r.id.slice(-24)} {acks.includes(r.id) && ' · Acknowledged'}</p>
+          {received?.includes(r.id) ? <p>Receipt confirmed by you</p> :
+            <Button disabled={!received} onClick={() => confirmReceipt(r.id)}>Confirm receipt</Button>}
         </section>
       ))}
+      </section>
       <section className="panel list-panel">
         <div className="panel-head">
           <div>
             <h2>
               {site} · {records.role}
             </h2>
-            <p>Last verified samples · Up to 60 rooms. Current coverage requires the session viewer.</p>
+            <p>{drill ? 'Test room · No physical sensors connected' : 'Last verified samples · Up to 60 rooms. Current coverage requires the session viewer.'}</p>
           </div>
         </div>
         {!records.rooms.length && <p className="list-row">No samples received.</p>}
@@ -181,7 +202,7 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
                 {r.room} · {r.severity}
               </strong>
               <p>
-                {time >= r.expiresMs! ? 'Stale · Connection unconfirmed' : 'Recent verified sample'} · {r.health} · {fullDate(r.verifiedMs)}
+                {drill ? 'Simulation only' : time >= r.expiresMs! ? 'Stale · Connection unconfirmed' : 'Recent verified sample'} · {r.health} · {fullDate(r.verifiedMs)}
               </p>
               <p>{r.devices} {r.recovery && ' · Recovery ' + r.recovery.replace(/_/g,' ')}</p>
               {r.publicationMs && <p>Routine updates every 20 s · Last sample {Math.max(0,Math.floor((time-r.verifiedMs)/1000))} s ago</p>}
@@ -204,12 +225,13 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
         </div>
         {!records.incidents.length && <p className="list-row">No incident records received.</p>}
         {records.incidents.map((r) => (
-          <div className="list-row setup-row" key={r.id}>
+          <div className="list-row setup-row flex-wrap" key={r.id}>
             <strong>
               {r.room} · {r.action === 'close' ? 'Closed' : r.severity}
             </strong>
             <p>{fullDate(r.verifiedMs)}</p>
             <p>{r.id.slice(-24)}</p>
+            {received?.includes(r.id) && <span>Receipt confirmed by you</span>}
             {acks.includes(r.id) ? <span>Acknowledged</span> :
               r.action!=='close' && records.role!=='occupant' && <Button onClick={()=>acknowledge(r.id)}>Acknowledge</Button>}
           </div>
@@ -220,18 +242,19 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
 }
 
 export default function BuildingRecords({ db, uid, vapidKey }: { db: Firestore; uid: string; vapidKey?:string }) {
-  const site = new URLSearchParams(location.search).get('site') ?? ''
+  const drill = db.app.options.projectId === 'fireguard-h52-7b4c91'
+  const site = drill ? 'SIMULATION' : new URLSearchParams(location.search).get('site') ?? ''
   const [selection, setSelection] = useState({ site: /^[\w-]{1,48}$/.test(site)?site:'', revision: 0 })
   return (
     <main className="main grid gap-5">
       {new URLSearchParams(location.search).get('testPush')==='1' &&
-        <p role="status" className="panel p-4">SIMULATION · You opened a test notification. No incident was created. The building records below remain operational.</p>}
+        <p role="status" className="panel p-4">SIMULATION · You opened a test notification. {drill ? 'Confirm receipt below.' : 'No incident was created. The building records below remain operational.'}</p>}
       <div className="page-head">
         <div>
           <h1>Building records</h1>
-          <p>Verified receiver history · Experimental · No emergency dispatch</p>
+          <p>{drill ? 'SIMULATION · Test accounts only · No emergency dispatch' : 'Verified receiver history · Experimental · No emergency dispatch'}</p>
         </div>
-        <form
+        {!drill && <form
           className="flex flex-wrap gap-2 items-end"
           onSubmit={(e) => {
             e.preventDefault()
@@ -244,7 +267,7 @@ export default function BuildingRecords({ db, uid, vapidKey }: { db: Firestore; 
             <input name="site" required pattern="[a-zA-Z0-9_\-]{1,48}" maxLength={48} />
           </label>
           <Button variant="primary">Open building</Button>
-        </form>
+        </form>}
       </div>
       {selection.site && <Records key={selection.revision} site={selection.site} db={db} uid={uid} vapidKey={vapidKey} />}
     </main>

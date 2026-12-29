@@ -17,6 +17,7 @@ type Device = {
   enabled: number
   hot: number
   online: boolean
+  lastSeen: number | null
   sample?: { at: number; reading: Sensors }
 }
 type View = {
@@ -24,6 +25,8 @@ type View = {
   login: string
   buildings: Site[]
   inbox: {
+    confirmed: number | null
+    severity: 'warning' | 'critical' | null
     building: string
     simulated: number
     failed: number
@@ -38,6 +41,7 @@ type View = {
   rooms: Pick<RoomView, 'id' | 'name' | 'floorId' | 'code'>[]
   devices: Device[]
   incidents: {
+    severity: 'warning' | 'critical' | null
     id: string
     roomId: string
     opened: number
@@ -370,15 +374,20 @@ export default function Buildings() {
             {view.inbox
               .filter((i) => !i.resolved)
               .map((i) => (
+                <div key={i.id} className="flex flex-wrap items-center gap-2">
                 <Button
-                  key={i.id}
                   className="justify-start whitespace-normal text-left break-words"
                   disabled={busy}
                   onClick={() => switchSite(i.building, 'Incidents')}
                 >
                   {i.failed ? 'Dry run failed | ' : i.simulated ? 'Dry run complete | ' : 'Inbox | '}
-                  {i.buildingName} · {i.roomName}
+                  {i.severity?.toUpperCase()} · {i.buildingName} · {i.roomName}
                 </Button>
+                {i.confirmed != null ? <span>Received · {fullDate(i.confirmed)}</span> :
+                  <Button disabled={busy} onClick={() => send('confirm', { building: i.building, id: i.id })}>
+                    Confirm receipt
+                  </Button>}
+                </div>
               ))}
             {view.inbox.some((i) => i.resolved) && (
               <details>
@@ -600,9 +609,20 @@ export default function Buildings() {
                           {d.id} · {d.online ? 'Online' : 'Offline'}
                         </strong>
                         <p>{d.roomId ? roomName(d.roomId) + ' via ' + d.gatewayId : 'Gateway'}</p>
+                        <p>Last seen · {d.lastSeen == null ? 'Awaiting first contact' : fullDate(d.lastSeen)}</p>
                       </div>
                       {owner && (
                         <div className="flex gap-2 flex-wrap">
+                          {d.roomId && !d.hot && (
+                            <Button disabled={busy || !d.online} onClick={() => send('warning', { deviceId: d.id, value: true })}>
+                              Simulate warning
+                            </Button>
+                          )}
+                          {d.roomId && d.hot === 2 && (
+                            <Button disabled={busy || !d.online} onClick={() => send('heat', { deviceId: d.id, value: true })}>
+                              Escalate to critical
+                            </Button>
+                          )}
                           {d.roomId && (
                             <Button
                               disabled={busy || (!d.hot && !d.online)}
@@ -669,7 +689,7 @@ export default function Buildings() {
                   <div className={row} key={i.id}>
                     <div>
                       <strong>
-                        {roomName(i.roomId)} · {i.resolved ? 'Resolved' : 'Active'}
+                        {roomName(i.roomId)} · {i.resolved ? 'Resolved' : 'Active'}{i.severity && ' · Peak ' + i.severity.toUpperCase()}
                       </strong>
                       <p>
                         Opened {fullDate(i.opened)}
