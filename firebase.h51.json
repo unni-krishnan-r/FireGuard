@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "detection-engine/generated/h52-accounts.rules"
+  },
   "hosting": {
     "public": "detection-engine/generated/h51-session",
     "ignore": [

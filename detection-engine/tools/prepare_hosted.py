@@ -21,6 +21,10 @@ def render(inventory, witnessed=False):
         pairs.append(f"($acquisition == '{b.acquisition_id}' && $room == '{b.rooms[0]}')")
     sites=sorted({b.site for b in bindings})
     firestore=(ROOT/"firestore.operational.rules").read_text()
+    if {b.destination.split("/")[0] for b in bindings} == {"fireguard-2027"}:
+        marker="    // Default denial"
+        require(firestore.count(marker)==1)
+        firestore=firestore.replace(marker,(ROOT/"firestore.onboarding.rules").read_text()+"\n"+marker)
     for function,expression in (("member","("+" || ".join(streams)+")"),("assigned","site in "+encode(sites))):
         marker="function "+function+"() {\n        return "
         require(firestore.count(marker)==1)

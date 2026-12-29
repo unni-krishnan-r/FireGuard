@@ -1,0 +1,23 @@
+.account { overflow-wrap: anywhere; }
+.account.login-screen { padding: 24px 15px; grid-template-columns: minmax(0, 1fr); }
+.account .login-panel { width: 100%; justify-items: stretch; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.account .topbar { padding-block: 12px; }
+.account .form-field input { min-height: 48px; font-size: 16px; }
+.account .control { min-height: 46px; font-size: 15px; }
+.account form, .account-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.account-content { max-width: 580px; margin: 0 auto; padding: 28px 16px; }
+.account-content .page-head { margin: 0; }
+.account-content h2 { font-size: 19px; font-weight: 650; }
+.account-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--orange); }
+.account-link:hover { text-decoration: underline; }
+.password-entry { position: relative; }
+.password-entry input { padding-right: 48px; }
+.password-entry button { position: absolute; inset: 0 0 0 auto; width: 46px; display: grid; place-items: center; color: var(--muted); }
+.building-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.building-actions button { flex: 1 1 auto; }
+.membership { display: flex; width: 100%; align-items: center; gap: 12px; padding: 15px; text-align: left; }
+.membership + .membership { border-top: 1px solid var(--line); }
+.membership[aria-pressed=true] { color: var(--orange); }
+.membership span { flex: 1; font-size: 16px; font-weight: 600; }
+.membership small { display: block; font-weight: 400; color: var(--muted); }
+.invite-code { user-select: all; background: var(--inset); padding: 12px; border-radius: 8px; }

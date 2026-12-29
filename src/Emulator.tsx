@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Building2, ChevronDown, Clock3, Radio, TriangleAlert } from 'lucide-react'
 import { initializeApp } from 'firebase/app'
-import { browserSessionPersistence, connectAuthEmulator, initializeAuth, onAuthStateChanged, onIdTokenChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, initializeAuth, onAuthStateChanged, onIdTokenChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { MetricTiles, Telemetry } from './dashboard'
 import { formatReading } from './monitoring'
@@ -14,11 +14,16 @@ import { useFeed } from './sessionFeed'
 import Drill from './Drill'
 import BuildingRecords from './BuildingRecords'
 import { assignedRecipient } from './commissioning'
+import Account from './Account'
+import {logout} from './pushRegistration'
 
 declare const __FIREGUARD_RELEASE__: ReturnType<typeof import('./commissioning').approvedViewer>
 const local = new URLSearchParams(location.search).get('mode') === 'local'
-const live = new URLSearchParams(location.search).get('mode') === 'operational'
+const params = new URLSearchParams(location.search)
 const release = __FIREGUARD_RELEASE__
+const live = params.get('mode') === 'operational' || !!release && params.has('oobCode')
+const accounts = live ? release?.options.projectId === 'fireguard-2027' :
+  !release && params.get('mode') === 'emulator' && params.has('accounts')
 const phoneDrill = live && release?.options.projectId === 'fireguard-h52-7b4c91'
 const exercise = !live && !local && !release && new URLSearchParams(location.search).get('drill')==='1'
 const sessions: Session[] = live && release ? [release.registration] : demos
@@ -30,7 +35,7 @@ function initializeViewer() {
   } else if (!validRegistry(demos) || !['127.0.0.1','localhost'].includes(location.hostname)) return null
   const app = initializeApp(live ? release!.options : {projectId:'demo-fireguard-local',apiKey:'demo-only'},
     live ? 'fireguard-operational' : 'fireguard-emulator')
-  const auth = initializeAuth(app,{persistence:browserSessionPersistence})
+  const auth = initializeAuth(app,{persistence:accounts ? [browserLocalPersistence,browserSessionPersistence] : browserSessionPersistence})
   if (!live) connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true})
   const db = getFirestore(app)
   if (!live) connectFirestoreEmulator(db,'127.0.0.1',8080)
@@ -104,11 +109,13 @@ function LocalLogin({brand}:{brand:ReactNode}) {
 }
 
 export default function Emulator({brand}: {brand: ReactNode}) {
+  if (accounts && viewer) return <Account {...viewer} brand={brand} session={sessions[0]}
+    vapidKey={release?.vapidKey} operator={<FirebaseViewer brand={brand}/>}/>
   return local ? <LocalLogin brand={brand}/> : <FirebaseViewer brand={brand}/>
 }
 
 function FirebaseViewer({brand}: {brand: ReactNode}) {
-  const buildings = phoneDrill || new URLSearchParams(location.search).get('buildings')==='1'
+  const buildings = phoneDrill || !accounts && params.get('buildings')==='1'
   const [uid, setUid] = useState<string | null>()
   const [session, setSession] = useState(() => sessions.find(s =>
     !live && s.fg3 && new URLSearchParams(location.search).get('session') === 'fg3') ?? sessions[0])
@@ -122,10 +129,10 @@ function FirebaseViewer({brand}: {brand: ReactNode}) {
     <header className="topbar flex-wrap py-3">{brand}
       <div className="flex gap-3 items-center flex-wrap">
         <span className="simulation">{phoneDrill ? 'SIMULATION · No dispatch' : live ? 'Operational · '+release!.options.projectId : 'Synthetic · Firebase emulator'}</span>
-        {live && !phoneDrill && <a href={buildings?'?mode=operational':'?mode=operational&buildings=1'}>{buildings?'Session viewer':'Building records'}</a>}
+        {accounts ? <a href="?mode=operational">My buildings</a> : live && !phoneDrill && <a href={buildings?'?mode=operational':'?mode=operational&buildings=1'}>{buildings?'Session viewer':'Building records'}</a>}
         <a href="?mode=simulation">Standalone simulation</a>
         <Button onClick={async () => {
-          if (live && release?.vapidKey && 'caches' in window) await caches.delete('fireguard-channels').catch(()=>false)
+          if (live && release?.vapidKey) return logout(viewer.db,session.site)
           await signOut(viewer.auth)
         }}>Sign out</Button>
       </div>

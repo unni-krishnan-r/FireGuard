@@ -44,8 +44,16 @@ const Emulator = lazy(() => import('./Emulator'))
 
 declare const __FIREGUARD_RELEASE__: ReturnType<typeof import('./commissioning').approvedViewer>
 export default function App() {
+  const params = new URLSearchParams(location.search)
+  if (__FIREGUARD_RELEASE__?.options.projectId === 'fireguard-2027' && params.has('oobCode')) {
+    if (['verifyEmail','resetPassword'].includes(params.get('mode') ?? ''))
+      return <Suspense fallback={<p>Opening account…</p>}><Emulator brand={<Brand />} /></Suspense>
+    // Preserve Firebase's built-in recovery handler for other account actions.
+    location.replace('/__/auth/action' + location.search)
+    return null
+  }
   if (__FIREGUARD_RELEASE__ && !new URLSearchParams(location.search).has('mode'))
-    history.replaceState(null,'',__FIREGUARD_RELEASE__.vapidKey?'?mode=operational&buildings=1':'?mode=operational')
+    history.replaceState(null,'',__FIREGUARD_RELEASE__.vapidKey && __FIREGUARD_RELEASE__.options.projectId!=='fireguard-2027'?'?mode=operational&buildings=1':'?mode=operational')
   if (managed && new URLSearchParams(location.search).get('mode') !== 'demo')
     return <Suspense fallback={<p>Opening buildings...</p>}><Buildings /></Suspense>
   return ['emulator','operational','local'].includes(new URLSearchParams(location.search).get('mode') ?? '')

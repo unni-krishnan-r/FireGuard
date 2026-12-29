@@ -11,6 +11,7 @@ import time
 
 from google.cloud.firestore_v1.base_query import FieldFilter
 from google.api_core import exceptions as api
+from firebase_admin import exceptions as fb
 from .binding import Binding, _unique
 from .building_bridge import require, routes, projection
 from .building_worker import ProjectionWorker
@@ -79,6 +80,39 @@ def run(worker, dispatch=None, *, stop=None):
             time.sleep(min(30,2**attempt))
 
 
+def watch_registrations(dispatch, registrations):
+    require(dispatch.mode=="live" and dispatch.approved)
+    dispatch.sdk.guard()
+    def changed(snapshot, changes, read_time):
+        for change in changes:
+            if change.type.name != "REMOVED" and change.document.id in dispatch.approved:
+                registrations.put(change.document.id)
+    return dispatch.sdk.client.collection(dispatch.base+"/subscriptions").on_snapshot(changed)
+
+
+def process_registration(dispatch,uid):
+    try:
+        dispatch.verify_installation(uid)
+    except fb.FirebaseError:
+        print("Registration unconfirmed. Retry opt-in after 30 seconds.",flush=True)
+
+
+def register_only(dispatch,stop=None):
+    """No incident watcher, projection, outbox polling or alert sends."""
+    registrations=Queue()
+    watch=watch_registrations(dispatch,registrations)
+    try:
+        while not stop or not stop.is_set():
+            require(watch.is_active)
+            try:
+                uid=registrations.get(timeout=1)
+            except Empty:
+                continue
+            process_registration(dispatch,uid)
+    finally:
+        watch.unsubscribe()
+
+
 def _watch(worker, dispatch, stop):
     receive = Queue()
     sdk = worker.sdk
@@ -88,7 +122,10 @@ def _watch(worker, dispatch, stop):
         if row and row["kind"]=="incident" and row["action"]!="close":
             dispatch.queue(row["room"]+"_"+row["incident"])
     watches = changes(worker,receive)
+    registrations = Queue()
     try:
+        if dispatch and dispatch.mode=="live":
+            watches.append(watch_registrations(dispatch,registrations))
         while not stop or not stop.is_set():
             if not all(w.is_active for w in watches):
                 raise api.ServiceUnavailable("watch stopped")
@@ -103,6 +140,8 @@ def _watch(worker, dispatch, stop):
                 status = dispatch.poll()
                 if status!="idle":
                     print("push",status,flush=True)
+                if not registrations.empty():
+                    process_registration(dispatch,registrations.get_nowait())
     finally:
         for watch in watches:
             watch.unsubscribe()
@@ -111,7 +150,7 @@ def _watch(worker, dispatch, stop):
 def main():
     parser = ArgumentParser()
     parser.add_argument("directory",type=Path)
-    parser.add_argument("action",choices=["check","provision","watch","test-push","live-push"])
+    parser.add_argument("action",choices=["check","provision","watch","test-push","register-push","live-push"])
     parser.add_argument("--inspect",action="store_true",help="print approval digest only")
     parser.add_argument("--pilot",action="store_true",help="require verified cloud time before starting")
     args = parser.parse_args()
@@ -123,13 +162,24 @@ def main():
     b = Binding.parse(encode(config["binding"]))
     require(routes(inventory).get(b.acquisition_id)==b and config.get("enabled") is True)
     members = read("members.json")
+    if args.action=="check" and members=={}:
+        print("Inventory matched. No recipients approved. Provisioning and push are blocked.")
+        return
     require(type(members) is dict and members and all(re.fullmatch(r"[\w-]{1,128}",uid)
             and role in ROLES for uid,role in members.items()))
     tests = read("test-recipients.json") if args.action=="test-push" else None
     if args.action=="test-push":
+        require(b.destination.split("/")[0]!="fireguard-2027")
         require(type(tests) is dict and len(tests)==2 and set(tests.values())=={"officer","occupant"}
                 and all(members.get(u)==role for u,role in tests.items()))
-    digest = sha256(encode([inventory,config,members,tests]).encode()).hexdigest()
+    approval = [inventory,config,members,tests]
+    if args.action=="live-push":
+        approval.append("installation-proof-v1")
+        print("Includes verification probes for fresh opt-ins and live incident delivery.")
+    if args.action=="register-push":
+        approval.append("verification-only-v1")
+        print("Verification probes for fresh opt-ins only. Incident delivery disabled.")
+    digest = sha256(encode(approval).encode()).hexdigest()
     context = b.destination+"/"+b.demo_id
     print("Release",context,b.site,b.rooms[0],digest,flush=True)
     if args.action=="check" or args.inspect:
@@ -137,6 +187,8 @@ def main():
     require(os.environ.get("FIREGUARD_HOST_APPROVAL")==args.action+"/"+digest)
     if args.action.endswith("push"):
         require(os.environ.get("FIREGUARD_PUSH_APPROVAL")==args.action+"/"+context)
+        if b.destination.split("/")[0]=="fireguard-2027":
+            require(args.pilot)
     config.pop("binding")
     plan = Commission(binding=b,budget=WriteBudget(config.pop("ledger"),config["project"]),**config)
     plan.validate()
@@ -153,8 +205,11 @@ def main():
         if args.action.endswith("push"):
             provider = FCM(sdk)
             stack.callback(provider.close)
-            dispatch = Dispatch(root/"push.sqlite",sdk,provider,tests=tests,approved=members)
+            dispatch = Dispatch(":memory:" if args.action=="register-push" else root/"push.sqlite",
+                                sdk,provider,tests=tests,approved=members)
             stack.callback(dispatch.close)
+            if args.action=="register-push":
+                return register_only(dispatch)
             if args.action=="test-push":
                 incident = os.environ["FIREGUARD_TEST_ID"]
                 require(re.fullmatch("[a-f0-9]{24}",incident))

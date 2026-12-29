@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test:push": "detection-engine\\.venv\\Scripts\\python.exe -B simulation/cloud.py --push && node --test detection-engine/tests/background-push.test.mjs",
+    "test:accounts": "detection-engine\\.venv\\Scripts\\python.exe -B simulation/cloud.py --accounts",
     "pilot": "detection-engine\\.venv\\Scripts\\python.exe -B detection-engine/tools/pilot_start.py",
     "build:hosted": "node detection-engine/tools/hosted_viewer.mjs",
     "worker": "detection-engine\\.venv\\Scripts\\python.exe -B -m detection_engine.hosted",
@@ -56,6 +58,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "firebase-tools": "15.40.0",
     "oxfmt": "^0.76.0",
+    "playwright-core": "^1.57.0",
     "rollup": "npm:@rollup/wasm-node@^4.70.2",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",

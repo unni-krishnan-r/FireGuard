@@ -77,6 +77,26 @@ function decode(site: string, series: string, id: string, data: DocumentData): R
     recovery: typeof data.recovery==='string' ? data.recovery : undefined }
 }
 
+// Deep links contain only a record selector. Render the current server state,
+// even when the incident has closed or fallen outside the inbox query.
+function LinkedIncident({db,site,id}:{db:Firestore;site:string;id:string}) {
+  const [row,setRow]=useState<Row|null>()
+  useEffect(()=>onSnapshot(doc(db,'environments/operational/buildings',site,'incidents',id),
+    {includeMetadataChanges:true},snap=>{
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return setRow(undefined)
+      try { setRow(snap.exists()?decode(site,'incidents',id,snap.data()):null) }
+      catch { setRow(null) }
+    },()=>setRow(null)),[db,site,id])
+  return <section className="panel p-4" aria-label="Selected incident">
+    <h2>Incident from notification</h2>
+    {row ? <>
+      <strong>{site} · {row.room} · {row.action==='close'?'Closed':row.severity}</strong>
+      <p>Last recorded {fullDate(row.verifiedMs)}</p>
+      <p className="muted">{row.id.slice(-24)}</p>
+    </>:<p role="status">{row===null?'Incident unavailable.':'Checking current incident status…'}</p>}
+  </section>
+}
+
 function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid: string; vapidKey?:string }) {
   const drill = db.app.options.projectId === 'fireguard-h52-7b4c91'
   const [acks,setAcks] = useState<string[]>([])
@@ -167,8 +187,12 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
     }
   }, [db, site, uid])
   if (!records) return <p role="status">{error || 'Waiting for confirmed building records…'}</p>
+  const id = new URLSearchParams(location.hash.slice(1)).get('incident')
+  const linked = new URLSearchParams(location.search).get('site')===site && id &&
+    /^B\d+-F\d+-R\d+_[a-f0-9]{24}$/.test(id) && id.length<=40
   return (
     <div className="grid gap-5">
+      {linked && <LinkedIncident db={db} site={site} id={id}/>}
       {vapidKey && <PushSettings db={db} site={site} uid={uid} vapidKey={vapidKey}/>}
       {!vapidKey && <p>Background push disabled for this build.</p>}
       {notice && <p role="status">{notice}</p>}
@@ -241,9 +265,9 @@ function Records({ db, site, uid, vapidKey }: { db: Firestore; site: string; uid
   )
 }
 
-export default function BuildingRecords({ db, uid, vapidKey }: { db: Firestore; uid: string; vapidKey?:string }) {
+export default function BuildingRecords({ db, uid, vapidKey, assignedSite }: { db: Firestore; uid: string; vapidKey?:string; assignedSite?:string }) {
   const drill = db.app.options.projectId === 'fireguard-h52-7b4c91'
-  const site = drill ? 'SIMULATION' : new URLSearchParams(location.search).get('site') ?? ''
+  const site = drill ? 'SIMULATION' : assignedSite ?? new URLSearchParams(location.search).get('site') ?? ''
   const [selection, setSelection] = useState({ site: /^[\w-]{1,48}$/.test(site)?site:'', revision: 0 })
   return (
     <main className="main grid gap-5">
@@ -254,7 +278,7 @@ export default function BuildingRecords({ db, uid, vapidKey }: { db: Firestore; 
           <h1>Building records</h1>
           <p>{drill ? 'SIMULATION · Test accounts only · No emergency dispatch' : 'Verified receiver history · Experimental · No emergency dispatch'}</p>
         </div>
-        {!drill && <form
+        {!drill && !assignedSite && <form
           className="flex flex-wrap gap-2 items-end"
           onSubmit={(e) => {
             e.preventDefault()

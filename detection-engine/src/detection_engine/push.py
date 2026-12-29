@@ -1,5 +1,6 @@
 """One active browser per member/building. Only job IDs, never tokens, survive locally."""
 import re
+import secrets
 import sqlite3
 import time
 
@@ -67,6 +68,34 @@ class Dispatch:
         self.sdk.guard()
         return self.sdk.client.document(f"{self.base}/{collection}/{key}").get(timeout=3,retry=None).to_dict()
 
+    def verify_installation(self, uid):
+        """Only an explicitly approved worker may send an opt-in probe."""
+        if self.mode != "live" or not self.approved or uid not in self.approved:
+            return
+        sub = self.get("subscriptions", uid) or {}
+        fid, channel = sub.get("fid",""), sub.get("channel","")
+        if (not re.fullmatch(r"[cdef][a-zA-Z0-9_-]{21}",fid) or not re.fullmatch("[a-f0-9]{32}",channel)
+                or not 0 <= self.now()-sub["updated"].timestamp() < 60
+                or self.approved[uid] not in ROLES
+                or (self.get("members",uid) or {}).get("role") != self.approved[uid]
+                or self.owns(uid,sub) or not self.provider.eligible(uid)):
+            return
+        previous = self.get("pushChallenges", uid)
+        if previous and self.now()-previous["subscription"]["updated"].timestamp() < 30:
+            return
+        proof = secrets.token_hex(24)
+        self.sdk.guard()
+        self.sdk.charge("other")
+        self.sdk.client.document(f"{self.base}/pushChallenges/{uid}").set(
+            {"subscription":sub,"proof":proof},timeout=3,retry=None)
+        # No user, site, room or incident information before proof of receipt.
+        self.provider.send(fid,dict(mode="verify",channel=channel,proof=proof),60)
+
+    def owns(self, uid, sub):
+        owner = self.get("pushOwners",sub["fid"]) or {}
+        return (owner.get("uid")==uid and owner.get("channel")==sub["channel"]
+                and sub.get("updated") is not None and owner.get("updated")==sub["updated"])
+
     def active(self, key):
         if not re.fullmatch(r"B\d+-F\d+-R\d+_[a-f0-9]{24}",key):
             return
@@ -123,9 +152,27 @@ class Dispatch:
         seconds = int(TTL-(self.now()-stamp/1000))
         if not 0 < seconds <= TTL:
             return "expired"
+        if self.mode == "live" and self.binding.environment == "operational":
+            if not self.owns(uid,subscription) or self.get("subscriptions",uid)!=subscription:
+                return "unconfirmed"
         data = dict(mode=self.mode,site=self.binding.site,room=room,incident=incident,at=str(stamp),
                     severity=severity,channel=channel)
-        self.provider.send(fid,data,seconds)
+        try:
+            self.provider.send(fid,data,seconds)
+        except messaging.UnregisteredError:
+            # Never invalidate a newer browser that replaced this one during delivery.
+            if self.mode=="live" and self.binding.environment=="operational":
+                self.sdk.guard()
+                ref=self.sdk.client.document(f"{self.base}/subscriptions/{uid}")
+                current=ref.get(timeout=3,retry=None)
+                if current.to_dict()==subscription:
+                    self.sdk.charge("other")
+                    try:
+                        ref.delete(option=self.sdk.client.write_option(last_update_time=current.update_time),
+                                   timeout=3,retry=None)
+                    except api.FailedPrecondition:
+                        pass
+            raise
         return "accepted"
 
     def poll(self):

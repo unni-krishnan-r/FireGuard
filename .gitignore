@@ -16,6 +16,30 @@ application_default_credentials.json
 firebase-export-*/
 *.sqlite*
 
+# Machine-specific FireGuard registrations, recovery records and release inputs
+*.dpapi
+*.origin
+*.db-wal
+*.db-shm
+*.db-journal
+*.db
+private/
+LocalConfig.h
+FirebaseConfig.h
+commission.json
+engine.json
+viewer.json
+hosting.json
+members.json
+test-recipients.json
+device-uids.json
+inventory.json
+claims.json
+account-*.json
+wireless-users.json
+wireless.json
+FireGuard-*.zip*
+
 # Private files at the repository root, including SQLite sidecars
 /private.db
 /private.db-wal

@@ -1,0 +1,64 @@
+    // Included in the session release only. No rights to commissioned sites or streams.
+    match /environments/operational {
+      function verified() {
+        return database == '(default)' && request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'password'
+          && request.auth.token.email_verified == true;
+      }
+      function building(site) {
+        return /databases/$(database)/documents/environments/operational/userBuildings/$(site);
+      }
+      function membership(site) {
+        return /databases/$(database)/documents/environments/operational/accounts/$(request.auth.uid)/memberships/$(site);
+      }
+      function invite(code) {
+        return /databases/$(database)/documents/environments/operational/invitations/$(code);
+      }
+      function recipient(data) {
+        return data.email == request.auth.token.email.lower()
+          && request.time < data.createdAt + duration.value(7, 'd');
+      }
+      match /userBuildings/{site} {
+        allow get: if verified() && exists(membership(site));
+        allow create: if verified() && site.matches('[a-zA-Z0-9]{20}')
+          && request.resource.data.keys().hasOnly(['name','owner'])
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.name.matches('.*[^\\s].*')
+          && getAfter(membership(site)).data.role == 'owner';
+      }
+      match /accounts/{uid}/memberships/{site} {
+        function newOwner() {
+          return request.resource.data.keys().hasOnly(['role','name'])
+            && request.resource.data.role == 'owner'
+            && !exists(building(site))
+            && getAfter(building(site)).data.owner == uid;
+        }
+        function accepted(code) {
+          return code is string && code.matches('[0-9a-f]{32}')
+            && get(invite(code)).data.site == site
+            && recipient(get(invite(code)).data)
+            && !existsAfter(invite(code));
+        }
+        allow get, list: if verified() && uid == request.auth.uid;
+        allow create: if verified() && uid == request.auth.uid
+          && site.matches('[a-zA-Z0-9]{20}')
+          && request.resource.data.name == getAfter(building(site)).data.name
+          && (newOwner() || (request.resource.data.role == 'occupant'
+            && request.resource.data.keys().hasOnly(['role','name','code'])
+            && accepted(request.resource.data.code)));
+      }
+      match /invitations/{code} {
+        allow get: if verified() && recipient(resource.data);
+        allow create: if verified() && code.matches('[0-9a-f]{32}')
+          && request.resource.data.keys().hasOnly(['site','name','email','createdAt'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.site.matches('[a-zA-Z0-9]{20}')
+          && request.resource.data.email is string && request.resource.data.email.size() <= 254
+          && request.resource.data.name == get(building(request.resource.data.site)).data.name
+          && get(building(request.resource.data.site)).data.owner == request.auth.uid;
+        allow delete: if verified() && recipient(resource.data)
+          && getAfter(membership(resource.data.site)).data.code == code;
+      }
+    }

@@ -108,7 +108,26 @@ def test_inspect_never_activates_and_test_push_cannot_fall_back_to_live(tmp_path
     write("test-recipients.json",members)
     hosted.main()
     monkeypatch.delenv("FIREGUARD_HOST_APPROVAL",raising=False)
-    for action in ("provision","watch","live-push","test-push"):
+    for action in ("provision","watch","register-push","live-push","test-push"):
         monkeypatch.setattr(sys,"argv",args[:-1]+[action])
         with pytest.raises(ValueError):
             hosted.main()
+
+
+def test_registration_only_worker_never_polls_or_dispatches_incidents():
+    dispatch=Mock(mode="live",base="fixture",approved={"allowed":"occupant"})
+    watch=dispatch.sdk.client.collection.return_value.on_snapshot
+    def subscribe(callback):
+        changes=[SimpleNamespace(type=SimpleNamespace(name=kind),document=SimpleNamespace(id=uid))
+                 for uid,kind in [("allowed","REMOVED"),("outsider","ADDED"),("allowed","MODIFIED")]]
+        callback(None,changes,None)
+        return watch.return_value
+    watch.side_effect=subscribe
+    stop=Mock()
+    stop.is_set.side_effect=[False,True]
+    hosted.register_only(dispatch,stop)
+    dispatch.verify_installation.assert_called_once_with("allowed")
+    dispatch.queue.assert_not_called()
+    dispatch.poll.assert_not_called()
+    dispatch.deliver.assert_not_called()
+    watch.return_value.unsubscribe.assert_called_once()

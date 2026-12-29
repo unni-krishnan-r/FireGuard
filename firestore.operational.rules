@@ -49,6 +49,30 @@ service cloud.firestore {
           && request.resource.data.channel.matches('^[0-9a-f]{32}$')
           && request.resource.data.fid.matches('^[cdef][a-zA-Z0-9_-]{21}$');
       }
+      // The trusted worker sends an opaque challenge to the registered installation.
+      // Clients cannot read the challenge. Only the receiving browser can redeem it.
+      match /pushOwners/{fid} {
+        function confirmed(uid) {
+          let sub = get(/databases/$(database)/documents/environments/operational/buildings/$(site)/subscriptions/$(uid)).data;
+          let challenge = /databases/$(database)/documents/environments/operational/buildings/$(site)/pushChallenges/$(uid);
+          return sub.fid == fid && request.resource.data.keys().hasOnly(['uid','channel','proof','updated'])
+            && request.resource.data.uid == uid && request.resource.data.channel == sub.channel
+            && request.resource.data.updated == sub.updated
+            && get(challenge).data.subscription == sub
+            && get(challenge).data.proof == request.resource.data.proof
+            && request.time < sub.updated + duration.value(90,'s')
+            && !existsAfter(challenge);
+        }
+        allow create, update: if assigned() && confirmed(request.auth.uid);
+        allow get: if assigned() && resource.data.uid == request.auth.uid;
+        allow delete: if assigned() && resource.data.uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/environments/operational/buildings/$(site)/subscriptions/$(request.auth.uid));
+      }
+      match /pushChallenges/{uid} {
+        allow delete: if assigned() && uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/environments/operational/buildings/$(site)/pushOwners/$(resource.data.subscription.fid)).data.proof
+            == resource.data.proof;
+      }
       match /acknowledgements/{id} {
         allow get: if assigned();
         allow list: if assigned() && request.query.limit <= 60;
