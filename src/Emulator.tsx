@@ -2,20 +2,24 @@ import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Building2, ChevronDown, Clock3, Radio, TriangleAlert } from 'lucide-react'
 import { initializeApp } from 'firebase/app'
-import { browserSessionPersistence, connectAuthEmulator, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { browserSessionPersistence, connectAuthEmulator, initializeAuth, onAuthStateChanged, onIdTokenChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { MetricTiles, Telemetry } from './dashboard'
 import { formatReading } from './monitoring'
 import { Button } from './ui'
-import { sessions as demos, validRegistry, statusState, statusClock, freshness, verifiedFreshness } from './receipts'
-import type { Session, Transition, Reading } from './receipts'
+import { sessions as demos, validRegistry, statusState, statusClock, freshness, verifiedFreshness, sensorHealth, measurementLabel } from './receipts'
+import type { Session, Transition, Reading, Channel } from './receipts'
 import { useLocalFeed } from './localFeed'
 import { useFeed } from './sessionFeed'
+import Drill from './Drill'
+import BuildingRecords from './BuildingRecords'
+import { assignedRecipient } from './commissioning'
 
 declare const __FIREGUARD_RELEASE__: ReturnType<typeof import('./commissioning').approvedViewer>
 const local = new URLSearchParams(location.search).get('mode') === 'local'
 const live = new URLSearchParams(location.search).get('mode') === 'operational'
 const release = __FIREGUARD_RELEASE__
+const exercise = !live && !local && !release && new URLSearchParams(location.search).get('drill')==='1'
 const sessions: Session[] = live && release ? [release.registration] : demos
 
 function initializeViewer() {
@@ -47,6 +51,7 @@ function Login({brand}: {brand: ReactNode}) {
     {brand}<span className="simulation">{live ? 'Operational · '+release!.options.projectId : 'Local Firebase emulator · Synthetic only'}</span>
     <h1>Open session viewer</h1>
     <p className="muted">{live ? 'Use the verified operator account for this project.' : 'Use a disposable emulator account. Never enter a real password.'}</p>
+    {exercise && <p>Open this URL in two separate windows. Sign in as user@example.invalid in one and officer@example.invalid in the other.</p>}
     <label className="form-field w-full">Email<input required type="email" name="email" autoComplete="off" /></label>
     <label className="form-field w-full">Password<input required type="password" name="password" autoComplete="off" /></label>
     {error && <p role="alert">Sign-in failed. Check the selected environment and account.</p>}
@@ -102,6 +107,7 @@ export default function Emulator({brand}: {brand: ReactNode}) {
 }
 
 function FirebaseViewer({brand}: {brand: ReactNode}) {
+  const buildings = new URLSearchParams(location.search).get('buildings')==='1'
   const [uid, setUid] = useState<string | null>()
   const [session, setSession] = useState(() => sessions.find(s =>
     !live && s.fg3 && new URLSearchParams(location.search).get('session') === 'fg3') ?? sessions[0])
@@ -115,11 +121,15 @@ function FirebaseViewer({brand}: {brand: ReactNode}) {
     <header className="topbar flex-wrap py-3">{brand}
       <div className="flex gap-3 items-center flex-wrap">
         <span className="simulation">{live ? 'Operational · '+release!.options.projectId : 'Synthetic · Firebase emulator'}</span>
+        {live && <a href={buildings?'?mode=operational':'?mode=operational&buildings=1'}>{buildings?'Session viewer':'Building records'}</a>}
         <a href="?mode=simulation">Standalone simulation</a>
-        <Button onClick={() => signOut(viewer.auth)}>Sign out</Button>
+        <Button onClick={async () => {
+          if (live && release?.vapidKey && 'caches' in window) await caches.delete('fireguard-channels').catch(()=>false)
+          await signOut(viewer.auth)
+        }}>Sign out</Button>
       </div>
     </header>
-    <main className="main">
+    {buildings ? <BuildingRecords key={uid} uid={uid} db={viewer.db} vapidKey={live ? release?.vapidKey : undefined}/> : <main className="main">
       <div className="page-head">
         <div><h1>Session overview</h1><p>{live ? 'Experimental gateway input · On-screen alerts only' : 'Experimental readings · Simulated alerts only'}</p></div>
         <div className="page-actions">
@@ -128,9 +138,9 @@ function FirebaseViewer({brand}: {brand: ReactNode}) {
           <Button onClick={() => reconnect(generation+1)}>Reconnect</Button>
         </div>
       </div>
-      <Overview key={[uid,session.stream,session.binding.demo_id,generation].join(':')} session={session}/>
+      <Overview key={[uid,session.stream,session.binding.demo_id,generation].join(':')} session={session} uid={uid}/>
       <footer className="main-footer"><span>Source age unknown · Backlog can arrive late</span><span>Historical pages show up to 60 receipts</span></footer>
-    </main>
+    </main>}
   </>
 }
 
@@ -139,14 +149,41 @@ const actions: Record<string,string> = {open:'Opened', escalate:'Escalated', clo
 
 const pageTime = statusClock()
 
-function Overview({session}: {session: Session}) {
-  const feed=useFeed(viewer!.db,session)
-  return <SessionOverview session={session} feed={feed}/>
+function incidentTime(events:Transition[], incident:string, last?:Reading) {
+  const opened = events.find(e=>e.incident===incident && e.action==='open')
+  if (opened?.verifiedMs) return 'Opened · '+new Date(opened.verifiedMs).toISOString()
+  if (opened) return 'Opened · +'+opened.at+' s'
+  if (last?.verified?.state.incident===incident) return 'Last verified · '+new Date(last.verified.ms).toISOString()
+  return 'Opening time unavailable'
 }
 
-function SessionOverview({session,feed}: {session:Session; feed:ReturnType<typeof useFeed>}) {
+function Overview({session,uid}: {session: Session;uid:string}) {
+  const feed=useFeed(viewer!.db,session)
+  const [recipient,setRecipient] = useState<ReturnType<typeof assignedRecipient>>()
+  useEffect(()=>{
+    if (!live || !viewer) return
+    let revision=0
+    const stop=onIdTokenChanged(viewer.auth,user=>{
+      const current=++revision
+      setRecipient(undefined)
+      if (user?.uid===uid) void user.getIdTokenResult().then(({claims})=>{
+        if (current===revision) setRecipient(assignedRecipient(session,claims))
+      }).catch(()=>{})
+    })
+    return ()=>{revision++; stop()}
+  },[session,uid])
+  const drill = exercise && session.fg3 && session.binding.environment==='synthetic'
+  return <>
+    {drill && feed.view && <Drill db={viewer!.db} uid={uid} session={session} incidents={feed.view.incidents}
+      connected={feed.status==='Connected'}/>}
+    <SessionOverview session={session} feed={feed} recipient={recipient}/>
+  </>
+}
+
+function SessionOverview({session,feed,recipient}: {session:Session; feed:ReturnType<typeof useFeed>; recipient?:ReturnType<typeof assignedRecipient>}) {
   const {view, status, report, history, pageError} = feed
   const [selected, select] = useState(session.rooms[0])
+  const [acknowledged,acknowledge] = useState<string>()
   const [period, setPeriod] = useState(30)
   const [now, tick] = useState(pageTime)
   useEffect(() => {
@@ -178,11 +215,16 @@ function SessionOverview({session,feed}: {session:Session; feed:ReturnType<typeo
   return <>
     {view.rooms.filter(room=>room.active).map(room=>{
       const critical=room.state?.severity==='CRITICAL'
+      const assigned=recipient?.room===room.id
       const historical=!current || (session.fg3 && verifiedFreshness(room.last,room.state,now,current)!=='Receiving')
       return <section key={room.id} role={critical?'alert':'status'} className={'room-alert '+(critical?'urgent':'')}>
         <TriangleAlert size={22}/>
-        <div><strong>{binding.environment==='synthetic'?'Simulated · ':''}{critical?'Emergency alert':'Active incident'} · {room.id} · {room.state?.severity}</strong>
-          <p>{historical?'Last known state · Check connection':'Last reported state'} · Incident {room.active?.slice(0,8)} · On-screen only</p></div>
+        <div>{assigned && <p>Detected · {recipient.role==='officer'?'Responsible officer':'User'} notification</p>}
+          <strong>{binding.environment==='synthetic'?'Simulated · ':''}{critical?'Emergency alert':'Active incident'} · {room.id} · {room.state?.severity}</strong>
+          <p className="break-all">{historical?'Last known state · Check connection':'Last reported state'} · Incident {room.active} · On-screen only</p>
+          <p>{incidentTime(view.incidents,room.active!,room.last)}</p></div>
+        {assigned && (acknowledged===room.active ? <span>Acknowledged on this screen only</span> :
+          <Button onClick={()=>acknowledge(room.active!)}>Acknowledge on this screen</Button>)}
         <Button onClick={()=>{select(room.id); document.querySelector('.receiver-table')?.scrollIntoView({block:'center'})}}>View readings</Button>
       </section>
     })}
@@ -219,15 +261,22 @@ function SessionOverview({session,feed}: {session:Session; feed:ReturnType<typeo
             current.detection === 'healthy' && (local || current.sync === 'healthy') && current.storage === 'healthy' &&
             state?.health === 'HEALTHY' && !state?.caution
           const tone = level === 'CRITICAL' ? 'critical' : level === 'WARNING' || level === 'WATCH' ? 'warning' : level === 'NORMAL' && reliable ? 'normal' : 'insufficient'
+          function cell(key:Channel, label:string, unit='') {
+            const note = session.fg3 ? measurementLabel(last,key,fresh) : ''
+            return <td data-label={label}>{note==='Invalid' || note==='Unavailable' ? note : <>
+              {value(last?.[key],unit)}{note && <small className="block text-alert">{note}</small>}
+            </>}</td>
+          }
           return <tr key={id}><td><button className="font-semibold" onClick={() => select(id)}>{id}</button> <small className="muted">{binding.nodes[id]}</small></td>
-            <td data-label="Temperature">{value(last?.temp,' °C')}</td><td data-label="Humidity">{value(last?.humidity,' %')}</td><td data-label="MQ-2 ADC">{value(last?.mq2)}</td><td data-label="Flame ADC">{value(last?.optical)}</td>
+            {cell('temp','Temperature',' °C')}{cell('humidity','Humidity',' %')}{cell('mq2','MQ-2 ADC')}{cell('optical','Flame ADC')}
             <td data-label="Severity"><span className={'status status-'+tone}>{level ?? 'Unavailable'}</span></td>
             <td data-label="Incident">{active ? 'Active · '+active.slice(0,8) : !state || (session.fg3 && !last) ? 'Unavailable' : state.action === 'close' ? 'Closed' : 'None reported'}</td>
-            <td data-label="Sensor health">{state?.health ?? 'Unavailable'}{state?.caution && <small className="block text-alert">{state.caution}</small>}
+            <td data-label="Sensor health">{sensorHealth(state?.health, !!session.fg3 && fresh !== 'Receiving')}{state?.caution && <small className="block text-alert">{state.caution}</small>}
               {last?.verified?.faults.map(fault => <small key={fault} className="block text-alert">{fault.replace(/_/g,' ')}</small>)}
               {current?.fg3?.[id].review && <small className="block text-alert">Critical evidence pending review</small>}</td>
             <td data-label="Telemetry" className={fresh === 'Receiving' ? '' : 'text-alert'}>{fresh}
-              {last?.verified?.transport && <small className="block muted">Last via {last.verified.transport==='rtdb'?'Wi-Fi · Firebase':'USB'}</small>}</td>
+              {last?.verified?.transport && <small className="block muted">Last via {last.verified.transport==='rtdb'?'Wi-Fi · Firebase':'USB'}</small>}
+              {last?.verified?.publicationMs && <small className="block muted">Routine updates every 20 s · Last sample {Math.max(0,Math.floor((now-last.verified.ms)/1000))} s ago</small>}</td>
             {session.fg3 && <td data-label="Last verified (UTC)">{last?.verified ? new Date(last.verified.ms).toISOString() : 'Unavailable'}</td>}
             <td data-label="Source time">{value(last?.at,' s')}</td>
           </tr>
@@ -241,7 +290,8 @@ function SessionOverview({session,feed}: {session:Session; feed:ReturnType<typeo
         <div className="max-h-72 overflow-y-auto">
           {!incidents.rows.length && <p className="muted p-5">No incident receipts available.</p>}
           {(incidents.rows as Transition[]).map(e => <div className="list-row" key={e.room+'-'+e.at}>
-            <div><strong>{e.room} · {actions[e.action]}</strong><p>+{e.at}s · Incident {e.incident?.slice(0,8)}</p></div>
+            <div className="break-all"><strong>{e.room} · {actions[e.action]}</strong><p>+{e.at}s · Incident {e.incident}</p>
+              {e.verifiedMs && <p>{new Date(e.verifiedMs).toISOString()}</p>}</div>
             <span className={'status status-'+(e.action==='close'?'insufficient':e.severity==='CRITICAL'?'critical':'warning')}>{e.severity}</span>
           </div>)}
         </div>

@@ -1,6 +1,9 @@
 """Run Batch H in a disposable, loopback-only Firebase Emulator Suite."""
 import json
 import getpass
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 import secrets
 import os
 from pathlib import Path
@@ -47,6 +50,11 @@ def run_phase(phase):
         listeners(True)
     else:
         listeners(False)
+    if os.getenv("FG_EMULATOR_SCENARIO") in ("--drill", "--check-drill"):
+        subprocess.run([sys.executable, "detection-engine/tests/notification_drill.py"],
+                       check=True, env=env, timeout=1000)
+        listeners(True)
+        return
     if os.getenv("FG_EMULATOR_SCENARIO") in ("--fg3", "--fg3-demo"):
         subprocess.run([sys.executable, "detection-engine/tests/fg3_checks.py", phase],
                        check=True, env=env, timeout=390)
@@ -69,13 +77,56 @@ def run_phase(phase):
     listeners(phase != "offline")
 
 
+class DrillSite(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        if self.headers.get("Host") != f"{LOCAL}:{self.server.server_port}":
+            return self.send_error(403)
+        super().do_GET()
+
+
+def drill(cli, runner, cwd, env):
+    automated = env["FG_EMULATOR_SCENARIO"] == "--check-drill"
+    if not automated and not sys.stdin.isatty():
+        raise RuntimeError("use a private interactive terminal")
+    for role in ("USER", "OFFICER"):
+        password = secrets.token_urlsafe(24) if automated else getpass.getpass(
+            f"New disposable {role} emulator password (8+ characters): ")
+        if len(password) < 8 or password == env.get("FG_DRILL_USER"):
+            raise ValueError("use distinct disposable passwords of at least eight characters")
+        env["FG_DRILL_"+role] = password
+    browsers = []
+    with ThreadingHTTPServer((LOCAL, 0), partial(DrillSite, directory=str(cwd/"web"))) as web:
+        env["FG_DRILL_PORT"] = str(web.server_port)
+        Thread(target=web.serve_forever, daemon=True).start()
+        try:
+            if automated:
+                for role in ("user", "officer"):
+                    browsers.append(subprocess.Popen(["node", "detection-engine/tests/dashboard_browser.mjs"],
+                                                     env=dict(env, FG_DRILL_ROLE=role)))
+            subprocess.run([*cli, runner+"first"], cwd=cwd, check=True, env=env)
+        finally:
+            web.shutdown()
+            (cwd/"stop").touch()
+            statuses = [browser.wait(timeout=60) for browser in browsers]
+        if any(statuses):
+            raise RuntimeError("drill browser failed")
+    listeners(False)
+
+
 def main():
     os.chdir(ROOT)
     if any(os.getenv(key) for key in ("GOOGLE_APPLICATION_CREDENTIALS", "FIREBASE_TOKEN")):
         raise RuntimeError("use a clean shell without credentials")
     dashboard = sys.argv[1:] == ["--dashboard"]
     rules = sys.argv[1:] == ["--operational-rules"]
-    fg3 = sys.argv[1:] in (["--fg3"], ["--fg3-demo"])
+    exercise = sys.argv[1:] in (["--drill"], ["--check-drill"])
+    if exercise and any(os.getenv(k) for k in ("FIREBASE_CONFIG", "FIREGUARD_COMMISSION",
+                                               "FIREGUARD_VIEWER_JSON", "FIREGUARD_VIEWER_ORIGIN")):
+        raise RuntimeError("use a clean shell without commissioning settings")
+    fg3 = exercise or sys.argv[1:] in (["--fg3"], ["--fg3-demo"])
     if len(sys.argv) > 1 and not dashboard and not rules and not fg3:
         phase = sys.argv[1]
         if phase not in ("first", "restart", "offline", "rules"):
@@ -138,6 +189,8 @@ def main():
             env.pop("FIREGUARD_VIEWER_ORIGIN", None)
             subprocess.run(["node", "node_modules/vite/bin/vite.js", "build", "--outDir", str(cwd / "web")],
                            check=True, env=env)
+            if exercise:
+                return drill(cli, runner, cwd, env)
         if dashboard or fg3:
             env["FG_LOCAL_ACCOUNT"] = secrets.token_urlsafe(24)
             browser = subprocess.Popen(["node", "detection-engine/tests/dashboard_browser.mjs"],

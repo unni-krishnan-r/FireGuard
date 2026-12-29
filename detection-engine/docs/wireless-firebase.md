@@ -1,5 +1,9 @@
 # FireGuard wireless gateway
 
+**29 December 2026 · H5.1 progress.** The [operational viewer](https://fireguard-2027.web.app/?mode=operational) is deployed. The existing project, scoped rules and account permissions were verified. Four private device builds and 118 focused checks passed. The pilot publishes routine readings every 20 seconds and transitions immediately. Physical reception remains unverified. Resume at the [H5.1 clock hold](H5.1_PILOT.md) before any hardware work. The [H4.22 handoff](H4.22_HANDOFF.md) and earlier setup below remain background.
+
+**26 December update.** The [H4.15 site policy](H4.15_SECURE_GENERATION_RECOVERY_REPORT.md#local-and-wireless-authority) fences commissioned startup after local recovery. Historical boot records cannot authorize another advance. Keep production services off during local acceptance.
+
 **Automatic-channel release, 23 December 2026.** The existing project is `fireguard-2027`. Firestore Native Standard is in Mumbai (`asia-south1`). The default RTDB is `https://fireguard-2027-default-rtdb.asia-southeast1.firebasedatabase.app`. Do not repeat provisioning.
 
 The RTDB API and instance are active. Original rules and the scoped production policies are preserved under the private directory in `wireless-rules-01`. Both services retain default denial. The hosted policies additionally pin the authorized room and acquisition or stream and session, so do not overwrite them with the broader templates. Anonymous RTDB access returned 401. All three Firestore query indexes are READY. Both service account impersonation checks returned 200 for Firestore metadata. No project data was erased and billing was not enabled.

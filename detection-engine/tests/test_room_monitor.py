@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import pytest
 
 from test_restart import KEYS, R, reply, wire
@@ -14,6 +15,29 @@ try:
     import room_monitor as app
 finally:
     sys.path.pop(0)
+
+
+@pytest.mark.parametrize("case", ["slow", "ambiguous", "absent", "expired"])
+def test_gateway_enumeration_after_cable_move(monkeypatch, case):
+    elapsed = [0.]
+    def sleep(seconds):
+        elapsed[0] += seconds
+    monkeypatch.setattr(app, "time", SimpleNamespace(monotonic=lambda: elapsed[0], sleep=sleep))
+    def inventory():
+        rows = [dict(device="COM4", vid=None, pid=None)]
+        if case == "ambiguous" or case == "slow" and elapsed[0] >= 2:
+            rows.append(dict(device="COM12", vid=0x10c4, pid=0xea60))
+        if case == "ambiguous":
+            rows.append(dict(device="COM13", vid=0x10c4, pid=0xea60))
+        return rows
+    monkeypatch.setattr(app, "ports", inventory)
+    monkeypatch.setattr(app, "open_gateway", lambda *_: pytest.fail("serial opened"))
+    if case == "slow":
+        assert app.wait_for_gateway(300) == "COM12" and elapsed[0] == 2
+    else:
+        with pytest.raises(ValueError, match="expired" if case == "expired" else "gateway hold"):
+            app.wait_for_gateway(1 if case == "expired" else 300)
+        assert elapsed[0] == {"ambiguous": 0, "absent": 15, "expired": 1}[case]
 
 
 @pytest.mark.parametrize("channel", [1, 6, 11, 13])

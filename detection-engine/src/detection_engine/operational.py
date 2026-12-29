@@ -69,7 +69,7 @@ class Commission:
         return worker, runtime.start_status(commission=self)
 
 
-def _credentials(plan, principal):
+def _credentials(plan, principal, *, push=False):
     # Only an interactive user's ADC may mint short-lived, purpose-specific credentials.
     plan.validate()
     if principal not in (plan.sender, plan.reporter):
@@ -79,8 +79,14 @@ def _credentials(plan, principal):
     if (type(user) is not UserADC or project != plan.project or
             user.universe_domain != "googleapis.com"):
         raise ValueError("expected user ADC in the commissioned project")
+    scopes = ["https://www.googleapis.com/auth/datastore"]
+    if push:
+        if principal != plan.sender:
+            raise ValueError("reporter cannot dispatch")
+        scopes = ["https://www.googleapis.com/auth/firebase.messaging",
+                  "https://www.googleapis.com/auth/identitytoolkit"]
     return Credentials(source_credentials=user, target_principal=principal,
-                       target_scopes=["https://www.googleapis.com/auth/datastore"], lifetime=900)
+                       target_scopes=scopes, lifetime=900)
 
 
 def _check_database(plan, metadata):

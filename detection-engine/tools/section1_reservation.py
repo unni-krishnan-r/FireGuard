@@ -3,7 +3,7 @@
 Manual ROM entry is required. No automatic reset, stub, flash write or serial log.
 """
 import argparse
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 import ctypes as c
 import hashlib
 import hmac
@@ -25,6 +25,50 @@ from section1_capture import _Blob, _Protected, first_generation, registration
 def require(condition):
     if not condition:
         raise ValueError("reservation check failed")
+
+
+class InspectionHold(ValueError):
+    """Only static operation labels and fixed failure categories reach the CLI."""
+
+
+def sync_rom(rom, device):
+    """One sync only. On a timeout, listen for a Room1 heartbeat without logging serial bytes."""
+    try:
+        rom.sync()
+    except Exception as exc:
+        if type(exc).__name__ != "FatalError":
+            raise
+        message = str(exc)
+        if message == "No serial data received." or message.startswith("Invalid head of packet"):
+            # The serial port has a 300 ms read timeout. Cover one 2 s sampling cycle.
+            sample = b"".join(device.read(256) for _ in range(9))
+            if b"[TX] radio unavailable" in sample or b"[DHT22] One or more channels unavailable" in sample:
+                reason = "RoomNode application output detected"
+            elif not sample and message == "No serial data received.":
+                reason = "no serial reply"
+            else:
+                reason = "unexpected serial output"
+            raise InspectionHold(f"ROM inspection stopped at ROM sync ({reason}).") from None
+        raise
+    require(not rom.sync_stub_detected)
+
+
+@contextmanager
+def stage(label):
+    try:
+        yield
+    except InspectionHold:
+        raise
+    except Exception as exc:
+        if type(exc).__name__ == "FatalError":
+            reason = "esptool FatalError"
+        elif isinstance(exc, OSError):
+            reason = "I/O failure"
+        elif isinstance(exc, (ImportError, AttributeError, TypeError)):
+            reason = "dependency or API error"
+        else:
+            reason = "check failed"
+        raise InspectionHold(f"ROM inspection stopped at {label} ({reason}).") from None
 
 
 def crc(data):
@@ -97,9 +141,18 @@ def save_record(path, data):
     try:
         with path.open("xb") as f:
             f.write(c.string_at(result.data, result.size))
+            f.flush()
+            os.fsync(f.fileno())
     finally:
         c.windll.kernel32.LocalFree(c.c_void_p(result.data))
     require(_Protected(path).read_bytes() == data)
+
+
+def station(root):
+    identities = json.loads(_Protected(root.parent/"C3C-identities.dpapi").read_bytes().decode("utf-8-sig"))
+    mac = identities["ESP1"]["station_mac"].lower()
+    require(mac == json.loads((root/"plan.json").read_bytes())["stations"][0]["mac"].lower())
+    return mac
 
 
 def reconcile(port):
@@ -112,40 +165,72 @@ def reconcile(port):
                     (private, root, stage, working, root/"pin", root/"bundle", ledger)))
     require(not ledger.exists() and not any(working.glob("section1-fg3.sqlite*")))
     binding, keys = registration(root)
-    identities = json.loads(_Protected(private/"C3C-identities.dpapi").read_bytes().decode("utf-8-sig"))
-    mac = identities["ESP1"]["station_mac"].lower()
-    require(mac == json.loads((root/"plan.json").read_bytes())["stations"][0]["mac"].lower())
+    mac = station(root)
     image = (stage/"build-Room1/Room1.ino.bin").read_bytes()
     digest = hashlib.sha256(image).hexdigest()
     require(len(image) == 924208 and digest == json.loads((stage/"Room1.verified.json").read_bytes())["sha256"].lower()
             and digest in (stage/"C3E-final.md").read_text(encoding="utf8").lower())
-    # Use the same private release tool installation as deployment.
-    sys.path.insert(0, str(private/"backups/C3F1-D-20261220-162801-9457c740/tools"))
-    import esptool
-    from esptool.targets.esp32 import ESP32ROM
-    require(esptool.__version__ == "5.0.0")
-    require([p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x10c4, 0xea60)] == [port])
-    device = serial.Serial(port=None, baudrate=115200, timeout=.3, write_timeout=1)
-    device.dtr = device.rts = False
-    device.port = port
-    with device:
-        rom = ESP32ROM(device, 115200)
-        rom.flush_input()
-        rom.sync()
-        require(not rom.sync_stub_detected and bytes(rom.read_mac()).hex(":") == mac)
-        require(rom.get_chip_revision() == 301 and "ESP32-D0WD-V3" in rom.get_chip_description())
-        require(not rom.get_flash_encryption_enabled() and not rom.get_secure_boot_enabled()
-                and not rom.secure_download_mode)
-        esptool.attach_flash(rom)
-        require((rom.flash_id() >> 16) & 255 == 22)
-        rom.flash_set_parameters(4194304)
-        require(rom.flash_md5sum(0x10000, len(image)).lower() == hashlib.md5(image).hexdigest())
-        nvs = rom.read_flash(0x9000, 0x5000)
-        require(rom.flash_md5sum(0x9000, len(nvs)).lower() == hashlib.md5(nvs).hexdigest())
-        floor, inverse = read_floor(nvs, keys[binding.rooms[0]])
-        require(bytes(rom.read_mac()).hex(":") == mac)
+    with manual_rom(private, port, mac) as rom:
+        floor, inverse = inspect_rom(rom, mac, image, keys[binding.rooms[0]])
     save_record(ledger, encode(dict(binding=binding.public(), floor=floor, inverse=inverse)).encode())
     require(first_generation(root, binding) == floor+1)
+    return floor
+
+
+@contextmanager
+def manual_rom(private, port, mac):
+    # Use the same private release tool installation as deployment.
+    sys.path.insert(0, str(private/"backups/C3F1-D-20261220-162801-9457c740/tools"))
+    with stage("esptool import/version"):
+        import esptool
+        from esptool.targets.esp32 import ESP32ROM
+        require(esptool.__version__ == "5.0.0")
+    with stage("USB selection"):
+        require([p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x10c4, 0xea60)] == [port])
+    with stage("serial open"):
+        device = serial.Serial(port=None, baudrate=115200, timeout=.3, write_timeout=1)
+        device.dtr = device.rts = False
+        device.port = port
+        device.open()
+    try:
+        with stage("ROM loader initialization"):
+            rom = ESP32ROM(device, 115200)
+            rom.flush_input()
+        with stage("ROM sync"):
+            sync_rom(rom, device)
+        with stage("station identity"):
+            require(bytes(rom.read_mac()).hex(":") == mac)
+        with stage("chip revision"):
+            require(rom.get_chip_revision() == 301 and "ESP32-D0WD-V3" in rom.get_chip_description())
+        with stage("security flags"):
+            require(not rom.get_flash_encryption_enabled() and not rom.get_secure_boot_enabled()
+                    and not rom.secure_download_mode)
+        with stage("flash attach"):
+            esptool.attach_flash(rom)
+        with stage("flash ID"):
+            require((rom.flash_id() >> 16) & 255 == 22)
+        with stage("flash parameters"):
+            rom.flash_set_parameters(4194304)
+        yield rom
+    finally:
+        with stage("serial close"):
+            device.close()
+
+
+def inspect_rom(rom, mac, image, key):
+    with stage("pre-read identity"):
+        require(bytes(rom.read_mac()).hex(":") == mac)
+    with stage("application digest"):
+        require(rom.flash_md5sum(0x10000, len(image)).lower() == hashlib.md5(image).hexdigest())
+    with stage("NVS read"):
+        nvs = rom.read_flash(0x9000, 0x5000)
+        require(len(nvs) == 0x5000)
+    with stage("NVS digest"):
+        require(rom.flash_md5sum(0x9000, len(nvs)).lower() == hashlib.md5(nvs).hexdigest())
+    with stage("protected NVS validation"):
+        floor = read_floor(nvs, key)
+    with stage("post-read identity"):
+        require(bytes(rom.read_mac()).hex(":") == mac)
     return floor
 
 

@@ -10,9 +10,10 @@ import assert from 'node:assert/strict'
 
 const local = '127.0.0.1'
 const fg3 = process.env.FG_EMULATOR_SCENARIO === '--fg3'
+const drill = process.env.FG_EMULATOR_SCENARIO === '--check-drill'
 const loopback = process.env.FG_EMULATOR_SCENARIO === '--local'
 // The automated FG3 fixture must never reuse the operational viewer's origin.
-const server = loopback ? null : await preview({preview:{host:local, port:fg3 ? 0 : 8443, strictPort:true},logLevel:'silent',
+const server = loopback || drill ? null : await preview({preview:{host:local, port:fg3 ? 0 : 8443, strictPort:true},logLevel:'silent',
   build:fg3 ? {outDir:join(dirname(process.env.FG_TEST_DB),'web')} : {}})
 const address = server?.httpServer.address()
 if (fg3) assert(address.address === local && address.port > 0 && address.port !== 8443)
@@ -22,7 +23,8 @@ const browser = spawn(join(process.env.ProgramFiles, 'Google/Chrome/Application/
   '--user-data-dir='+profile, '--remote-debugging-address='+local, '--remote-debugging-port=0', 'about:blank',
 ], {windowsHide:true, stdio:'ignore'})
 const ended = once(browser,'exit')
-const url = loopback ? null : 'http://'+local+':'+address.port+'/?mode=emulator'+(fg3 ? '&session=fg3' : '')
+const url = drill ? 'http://127.0.0.1:'+Number(process.env.FG_DRILL_PORT)+'/?mode=emulator&session=fg3&drill=1' :
+  loopback ? null : 'http://'+local+':'+address.port+'/?mode=emulator'+(fg3 ? '&session=fg3' : '')
 let socket, serial=0
 const pending = new Map()
 
@@ -50,7 +52,34 @@ async function evaluate(expression) {
 }
 
 async function visible(...words) {
-  await until(()=>evaluate(JSON.stringify(words)+'.every(w => document.body.innerText.includes(w))'),words.join(', '))
+  await until(()=>evaluate(JSON.stringify(words)+'.every(w => document.body.innerText.includes(w))'),words.join(', '),drill ? 45000 : 15000)
+}
+
+async function exercise(role) {
+  assert(['user','officer'].includes(role))
+  await run({action:'login', email:role+'@example.invalid', password:process.env['FG_DRILL_'+role.toUpperCase()]})
+  await visible('Test '+role+' inbox','Synthetic FG3','B41-F1-R1','Unavailable','Invalid','Receiving')
+  const rows = await evaluate('Array.from(document.querySelectorAll("tbody tr"),r=>r.innerText)')
+  assert(rows[1].includes('Unavailable') && rows[1].includes('181') && rows[1].includes('DEGRADED'))
+  assert(rows[2].includes('Invalid') && !rows[2].includes('CRITICAL'))
+  const click = label=>until(()=>evaluate('(()=>{const button=Array.from(document.querySelectorAll("button")).find(b=>!b.disabled && b.textContent==='+JSON.stringify(label)+'); if(!button) return false; button.click(); return true})()'),label)
+  if (role==='officer') await click('Simulate threat')
+  else assert(!await evaluate('document.body.innerText.includes("Simulate threat")'))
+  await visible('Simulated · Emergency alert','Simulated · B41-F1-R1 · CRITICAL · Active')
+  const id = await evaluate('document.querySelector("[data-notification]").dataset.notification')
+  assert.match(id,/^[a-f0-9]{24}$/)
+  assert((await evaluate('document.querySelector(".room-alert").innerText')).includes(id))
+  await click('Acknowledge')
+  await visible('User · Acknowledged','Officer · Acknowledged')
+  await command('Page.reload')
+  await delay(800)
+  await visible('Test '+role+' inbox','User · Acknowledged','Officer · Acknowledged',id)
+  assert.equal(await evaluate('document.querySelectorAll("[data-notification]").length'),1)
+  assert(await evaluate('document.querySelector("[data-notification] button") === null'))
+  if (role==='officer') await click('End simulated threat')
+  await visible('Simulated · B41-F1-R1 · CRITICAL · Resolved','Closed',id)
+  await until(()=>evaluate('document.querySelectorAll(".room-alert").length===0'),'alert dismissed')
+  console.log('Browser passed',role,'delivery, acknowledgement, reload and resolution')
 }
 
 async function capture(name) {
@@ -71,6 +100,8 @@ async function run({action,email,password}) {
       await evaluate('document.querySelector("[name=password]").value='+JSON.stringify(password))
       await evaluate('document.querySelector("form").requestSubmit()')
       await visible('Cloud disabled','Status Current','Authenticated FG3','Emergency alert · B41-F1-R1','66 °C','Opened')
+      await visible('51 %','Invalid','197','1710','GAS UNAVAILABLE','TEMP UNAVAILABLE')
+      assert.equal(await evaluate('document.querySelectorAll("tbody tr")[2].cells[3].innerText'),'Invalid')
       await evaluate('(()=>{const s=document.querySelector("[aria-label=\\"Sensor history signal\\"]");s.value="optical";s.dispatchEvent(new Event("change",{bubbles:true}))})()')
       await until(()=>evaluate('document.querySelector(".chart-area").getAttribute("aria-label")==="Room Flame raw ADC time series"'),'flame ADC history')
       await evaluate('document.querySelector("header button").click()')
@@ -220,7 +251,15 @@ try {
   await once(socket,'open')
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1050,deviceScaleFactor:1,mobile:false})
   const work = dirname(process.env.FG_TEST_DB)
-  const actions = loopback ? ['loopback'] : fg3 ? ['login','fg3Active','fg3Closure'] :
+  if (drill) {
+    const role = process.env.FG_DRILL_ROLE
+    await until(()=>existsSync(join(work,'go.drill')) || existsSync(join(work,'stop')),'drill provisioning',90000)
+    if (!existsSync(join(work,'stop'))) {
+      await exercise(role)
+      await writeFile(join(work,'ok.'+role),'')
+    }
+  }
+  const actions = drill ? [] : loopback ? ['loopback'] : fg3 ? ['login','fg3Active','fg3Closure'] :
     ['login','normal','watch','critical','reload','denied','expired','prior','closure','recovered','large']
   for (const action of actions) {
     await until(()=>existsSync(join(work,'go.'+action)) || existsSync(join(work,'stop')),action,350000)

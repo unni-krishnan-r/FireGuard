@@ -10,13 +10,20 @@ from test_fg3_commission import dashboard, exchange, KEYS, LocalViewerRuntime, s
 
 def main():
     engine = Path(__file__).resolve().parents[1]
-    build = engine/"generated/section1-web"
     with tempfile.TemporaryDirectory(dir=engine/"generated") as temp:
         path = Path(temp)
+        build = path/"web"
+        env = os.environ.copy()
+        env.pop("FIREGUARD_VIEWER_JSON", None)
+        env.pop("FIREGUARD_VIEWER_ORIGIN", None)
+        subprocess.run(["node", "node_modules/vite/bin/vite.js", "build", "--outDir", str(build)],
+                       cwd=engine.parent, env=env, check=True, timeout=90)
         cfg = setup_cfg(path/"test.sqlite")
         password = secrets.token_urlsafe(32)
         with LocalViewerRuntime(cfg, KEYS) as rt:
             exchange(rt, wire(1, 1, t=66), 2)
+            exchange(rt, wire(1, 1, room="B41-F1-R2", t=float("nan"), h=51, g=-1, o=197), 2)
+            exchange(rt, wire(1, 1, room="B41-F1-R3", g=4096, o=1710), 2)
             with dashboard(rt, build, password):
                 (path/"go.loopback").touch()
                 subprocess.run(["node", str(engine/"tests/dashboard_browser.mjs")], check=True,

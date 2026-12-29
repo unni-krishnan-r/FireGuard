@@ -1,5 +1,6 @@
 #pragma once
 #include <esp_http_client.h>
+#include <esp_random.h>
 #include <cJSON.h>
 #include <time.h>
 
@@ -114,7 +115,12 @@ inline bool online() {
 }
 
 inline void worker(void *) {
-  const String base = String("https://")+cloud::database+"/fg3/"+cloud::acquisition+"/"+cloud::room;
+#ifdef FIREGUARD_BOOT_TRIAL
+  const char *lane = "/fg4/";
+#else
+  const char *lane = "/fg3/";
+#endif
+  const String base = String("https://")+cloud::database+lane+cloud::acquisition+"/"+cloud::room;
   Https db;
   String token;
   uint32_t issued = 0, retry = 1000;
@@ -145,6 +151,13 @@ inline void worker(void *) {
       line += digits[item.frame.raw[i] & 15];
     }
     line += '"';
+#ifdef FIREGUARD_BOOT_TRIAL
+    // A repeated H or R has the identical MAC. Force a new RTDB event even
+    // after a lost response. The receiver never uses this value for trust.
+    char transmission[11];
+    snprintf(transmission, sizeof(transmission), "\"%08lx:", (unsigned long)esp_random());
+    line = String(transmission) + line.substring(1);
+#endif
     String result;
     int code = db.request(base+"/up.json?print=silent&auth="+token, HTTP_METHOD_PUT, line, result);
     bool ok = code == 204 || code == 200;
@@ -186,7 +199,11 @@ inline void start() {
 }
 
 inline void offer(const fg3::Frame &frame, uint8_t len) {
-  if (!pending || (memcmp(frame.raw, "FG3D", 4) && memcmp(frame.raw, "FG3P", 4))) return;
+  if (!pending || (memcmp(frame.raw, "FG3D", 4) && memcmp(frame.raw, "FG3P", 4)
+#ifdef FIREGUARD_BOOT_TRIAL
+      && memcmp(frame.raw, "FG4H", 4) && memcmp(frame.raw, "FG4R", 4)
+#endif
+      )) return;
   Mail message{millis(), len, frame};
   xQueueOverwrite(pending, &message);
 }

@@ -10,6 +10,10 @@ from .proof_store import ProofStore
 from .restart import RestartRuntime
 from .runtime_status import StatusPublisher
 
+# Only for the one-room commissioned Wi-Fi pilot. The detector, device cursor
+# and critical evidence continue to commit at the full proof rate.
+PILOT_INTERVAL = 20
+
 
 class ReceiptStore(ProofStore):
     profile = "fg3-emulator-v1"
@@ -49,6 +53,8 @@ class ReceiptStore(ProofStore):
                     severity=state.severity, health=state.health, incident=state.incident,
                     stale_ms=int(state.cfg.stale_s*1000), faults=state.sensor_faults,
                     recovery=state.recovery.status())
+                if getattr(self, "pilot", False):
+                    msg["payload"]["fg3"]["publication_ms"] = PILOT_INTERVAL*1000
         counts = super()._stage(messages)
         # Local seals never leave SQLite. Commit them with the cursor and decision.
         for msg in messages:
@@ -89,21 +95,26 @@ class ReceiptStatus(StatusPublisher):
 
 
 class ReceiptDelivery(BackgroundDelivery):
-    """Only transient transport holds auto-resume, within the original attempt limit."""
+    """Retry transient transport failures and recheck a pilot midnight hold."""
     delay = 1
     retry_at = None
 
     def poll(self):
+        retryable = ("deadline", "unavailable", "service")
+        if getattr(self.store,"pilot",False):
+            # The same ledger rechecks the clock, date, midnight window and
+            # remaining allowance on each attempt. Never retry a budget_clock hold.
+            retryable += ("budget_boundary",)
         if self.retry_at is not None and time.monotonic() >= self.retry_at:
             self.retry_at = None
-            if self.paused in ("deadline", "unavailable", "service") and self.remaining:
+            if self.paused in retryable and self.remaining:
                 self.resume()
         before = self.completed
         super().poll()
         if self.completed > before:
             self.delay = 1
-        if self.paused in ("deadline", "unavailable", "service") and self.retry_at is None and self.remaining:
-            self.retry_at = time.monotonic() + self.delay
+        if self.paused in retryable and self.retry_at is None and self.remaining:
+            self.retry_at = time.monotonic() + (30 if self.paused=="budget_boundary" else self.delay)
             self.delay = min(30, 2*self.delay)
 
 
@@ -116,6 +127,30 @@ class _CommissionedStore(ReceiptStore):
     transport = "usb"
     profile = "fg3-commissioned-v1"
     domain = b"FG3 commissioned receipt v1\0"
+    pilot = False
+    _last_publication = None
+
+    def _stage(self, messages):
+        if not self.pilot or not self.staged:
+            return super()._stage(messages)
+        if self.transport != "rtdb" or not self.binding.relay:
+            raise ValueError("pilot requires commissioned Wi-Fi")
+        sample, _ = self.staged
+        room = self._committing_room
+        state = self.monitor.rooms[self.binding.source, room]
+        if not sample.authentic or sample.room != room or state.last != state.clock:
+            raise ValueError("invalid FG3 observation")
+        previous = self._last_publication
+        # Decide before queue creation. Never drop an existing pending row or
+        # advance a delivery ACK. Publish every transition with its own sample.
+        if (previous and previous[0]==sample.cursor.generation
+                and 0 <= state.clock-previous[1] < PILOT_INTERVAL
+                and len(messages)==1 and messages[0]["kind"]=="telemetry"):
+            messages.clear()
+            return super()._stage(messages)
+        counts = super()._stage(messages)
+        self._last_publication = (sample.cursor.generation,state.clock)
+        return counts
 
 
 class LocalViewerRuntime(RestartRuntime):

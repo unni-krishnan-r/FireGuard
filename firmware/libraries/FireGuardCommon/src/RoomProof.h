@@ -3,9 +3,15 @@
 #include <esp_random.h>
 #include <mbedtls/md.h>
 #include "NvsStore.h"
+#ifdef FIREGUARD_BOOT_TRIAL
+#include "BootTrial.h"
+#endif
 
 namespace fg3 {
 class RoomProof {
+#ifdef FIREGUARD_BOOT_TRIAL
+  BootTrial trial;
+#endif
   uint8_t key[32] = {}, boot[TAG] = {}, latest[TAG] = {};
   uint64_t epoch = 0, lastReserved = 0;
   uint32_t sampled = 0;
@@ -22,7 +28,11 @@ class RoomProof {
  public:
   // Called once with Wi-Fi active, then only before sequence exhaustion.
   // No erase, create-on-missing floor, or recovery by resetting to zero.
-  bool reserve(const Pin &pin, const Binding &peer) {
+  bool reserve(const Pin &pin, const Binding &peer
+#ifdef FIREGUARD_BOOT_TRIAL
+               , const uint8_t (&context)[TAG]
+#endif
+               ) {
     valid = false;
     known = false;
     NvsStore store;
@@ -33,16 +43,38 @@ class RoomProof {
     uint8_t bits = 0;
     for (auto b : boot) bits |= b;
     if (!bits) return false;
+#ifdef FIREGUARD_BOOT_TRIAL
+    known = trial.begin(store,pin,peer,lastReserved,key,context);
+#else
     known = reserveGeneration(store, pin, peer, lastReserved, key, epoch);
     if (known) lastReserved = epoch;
+#endif
     return known;
   }
 
+#ifdef FIREGUARD_BOOT_TRIAL
+  bool released() const { return known && trial.ready() && epoch; }
+  bool offer(const Binding &peer, Frame &f) {
+    return known && trial.offer(peer,boot,[this](auto p, size_t n, auto t){return mac(p,n,t);},f);
+  }
+  void accept(const Pin &pin, const Binding &peer, const Request &q) {
+    NvsStore store;
+    if (known && trial.accept(store,pin,peer,q,[this](auto p, size_t n, auto t){return mac(p,n,t);},epoch)
+        && released()) lastReserved = epoch;
+    if (trial.held()) {
+      known = false;
+      store.wipe(key);
+    }
+  }
+#endif
   bool started() const { return initialized; }
   void invalidate() { valid = false; }
 
   bool encode(const Reading &r, Frame &f) {
     valid = false;
+#ifdef FIREGUARD_BOOT_TRIAL
+    if (!released()) return false;
+#endif
     if (!initialized || !r.seq) return false;
     memcpy(f.raw, epoch ? "FG3D" : "FG3U", 4);
     memcpy(f.raw + 4, &r, sizeof(r));

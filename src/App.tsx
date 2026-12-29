@@ -38,9 +38,16 @@ function ListPanel({ title, detail, children }: { title: string; detail: string;
   return <section className="panel list-panel"><div className="panel-head"><div><h2>{title}</h2><p>{detail}</p></div></div>{children}</section>
 }
 
+const Buildings = lazy(() => import('./buildings'))
+const managed = document.getElementById('root')?.dataset.buildings === 'true'
 const Emulator = lazy(() => import('./Emulator'))
 
+declare const __FIREGUARD_RELEASE__: ReturnType<typeof import('./commissioning').approvedViewer>
 export default function App() {
+  if (__FIREGUARD_RELEASE__ && !new URLSearchParams(location.search).has('mode'))
+    history.replaceState(null,'',__FIREGUARD_RELEASE__.vapidKey?'?mode=operational&buildings=1':'?mode=operational')
+  if (managed && new URLSearchParams(location.search).get('mode') !== 'demo')
+    return <Suspense fallback={<p>Opening buildings...</p>}><Buildings /></Suspense>
   return ['emulator','operational','local'].includes(new URLSearchParams(location.search).get('mode') ?? '')
     ? <Suspense fallback={<p>Opening session viewer…</p>}><Emulator brand={<Brand />} /></Suspense>
     : <Simulation />
@@ -237,7 +244,7 @@ function Simulation() {
     <div className="workspace">
       <header className="topbar">
         <div className="breadcrumb"><Button className="mobile-menu icon-control" variant="ghost" aria-label="Open navigation" aria-expanded={mobileNav} onClick={() => { modalTrigger.current = document.activeElement as HTMLElement; setMobileNav(true) }}><Menu size={22} /></Button><span className="breadcrumb-root">Command Center</span><ChevronRight className="breadcrumb-divider" size={15} /><strong>{page}</strong></div>
-        <div className="top-actions"><a className="simulation" href="?mode=emulator">Firebase viewer</a><span className="simulation"><FlaskConical size={15} /><span>Simulation mode</span></span><Button className="icon-control theme-button" variant="ghost" aria-label={light ? 'Use dark mode' : 'Use light mode'} onClick={() => setLight(!light)}><ThemeIcon size={18} /></Button>
+        <div className="top-actions">{managed ? <a className="simulation" href="/">My buildings</a> : __FIREGUARD_RELEASE__ ? <a className="simulation" href="?mode=operational&buildings=1">Operational buildings</a> : <a className="simulation" href="?mode=emulator">Firebase viewer</a>}<span className="simulation"><FlaskConical size={15} /><span>Simulation mode</span></span><Button className="icon-control theme-button" variant="ghost" aria-label={light ? 'Use dark mode' : 'Use light mode'} onClick={() => setLight(!light)}><ThemeIcon size={18} /></Button>
           <Button className="icon-control notification-button" variant="ghost" aria-label={`Notifications, ${notificationIncidents.length + notificationConnections.length} available`} onClick={() => { modalTrigger.current = document.activeElement as HTMLElement; setNotifications(true) }}><Bell size={18} />{notificationIncidents.length + notificationConnections.length > 0 && <i />}</Button></div>
       </header>
 

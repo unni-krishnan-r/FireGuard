@@ -1,0 +1,22 @@
+{
+  "schema": "fireguard.buildings.v1",
+  "publication": false,
+  "push": "dry-run",
+  "destination": "fg-example/asia-south1",
+  "bindings": [
+    {
+      "site":"North","gateway":"gw-north","nodes":{"B1-F1-R101":"north-101"},
+      "environment":"operational","destination":"fg-example/asia-south1",
+      "relay":"fg-example-default-rtdb.firebaseio.com",
+      "demo_id":"00000000-0000-4000-8000-000000000010",
+      "acquisition_id":"00000000-0000-4000-8000-000000000011"
+    },
+    {
+      "site":"South","gateway":"gw-south","nodes":{"B2-F1-R101":"south-101"},
+      "environment":"operational","destination":"fg-example/asia-south1",
+      "relay":"fg-example-default-rtdb.firebaseio.com",
+      "demo_id":"00000000-0000-4000-8000-000000000012",
+      "acquisition_id":"00000000-0000-4000-8000-000000000013"
+    }
+  ]
+}

@@ -18,6 +18,41 @@ service cloud.firestore {
         allow list: if member() && request.query.limit <= 60;
       }
     }
+    // Derived FG3 views only. The existing raw stream permissions remain independent.
+    match /environments/operational/buildings/{site} {
+      function assigned() {
+        return database == '(default)' && request.auth != null
+          && request.auth.token.email_verified == true
+          && request.auth.token.firebase.sign_in_provider == 'password'
+          && request.auth.token.fireguard_buildings == true
+          && get(/databases/$(database)/documents/environments/operational/buildings/$(site)/members/$(request.auth.uid)).data.role
+             in ['owner','occupant','officer'];
+      }
+      allow get: if assigned();
+      match /members/{uid} { allow get: if assigned() && uid == request.auth.uid; }
+      match /subscriptions/{uid} {
+        function own() { return assigned() && uid == request.auth.uid; }
+        allow get, delete: if own();
+        allow create, update: if own()
+          && request.resource.data.keys().hasOnly(['fid','updated','channel'])
+          && request.resource.data.updated == request.time
+          && request.resource.data.channel.matches('^[0-9a-f]{32}$')
+          && request.resource.data.fid.matches('^[cdef][a-zA-Z0-9_-]{21}$');
+      }
+      match /acknowledgements/{id} {
+        allow get: if assigned();
+        allow list: if assigned() && request.query.limit <= 60;
+        allow create: if assigned()
+          && get(/databases/$(database)/documents/environments/operational/buildings/$(site)/members/$(request.auth.uid)).data.role in ['owner','officer']
+          && get(/databases/$(database)/documents/environments/operational/buildings/$(site)/incidents/$(id)).data.action in ['open','escalate']
+          && request.resource.data.keys().hasOnly(['uid','at'])
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time;
+      }
+      match /{series}/{id} {
+        allow get: if series in ['rooms','incidents'] && assigned();
+        allow list: if series in ['rooms','incidents'] && assigned() && request.query.limit <= 60;
+      }
+    }
     // Default denial covers all client writes and all other scopes.
   }
 }

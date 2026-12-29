@@ -43,6 +43,10 @@ inline bool request(const char *line, size_t n, Request &out) {
     if (hi < 0 || lo < 0) return false;
     out.raw[i] = uint8_t(hi * 16 + lo);
   }
-  return !memcmp(out.raw, "FG3Q", 4);
+  return !memcmp(out.raw, "FG3Q", 4)
+#ifdef FIREGUARD_BOOT_TRIAL
+      || !memcmp(out.raw,"FG4A",4) || !memcmp(out.raw,"FG4C",4)
+#endif
+      ;
 }
 }  // namespace fg3

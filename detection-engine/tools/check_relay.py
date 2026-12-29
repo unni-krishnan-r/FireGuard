@@ -26,6 +26,15 @@ env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), str(java/"bin")
 with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
     for name in (config, "database.fg3.rules.json"):
         shutil.copyfile(ROOT/name, Path(tmp)/name)
+    policy = Path(tmp)/"database.fg3.rules.json"
+    rules = json.loads((ROOT/"database.fg4.rules.json").read_bytes())
+    assert rules["rules"]["fg3"] == json.loads(policy.read_bytes())["rules"]["fg3"]
+    from prepare_hosted import render
+    inventory = json.loads((ROOT/"simulation/inventory.example.json").read_bytes())
+    inventory["bindings"][0].update(nodes={"B41-F1-R1":"node0"},
+                                    acquisition_id="00000000-0000-4000-8000-000000000002")
+    _, pinned = render(json.dumps(inventory),witnessed=True)
+    policy.write_text(json.dumps(pinned))
     subprocess.run(["node", str(ROOT/"node_modules/firebase-tools/lib/bin/firebase.js"),
                     "emulators:exec", "--only", "database,auth", "--config", config,
                     "--project", PROJECT, 'python -B -m pytest -q -p no:cacheprovider --tb=short "'

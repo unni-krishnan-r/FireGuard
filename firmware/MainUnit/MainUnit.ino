@@ -36,7 +36,11 @@ void handleData(const uint8_t *source, const uint8_t *data, int len) {
   Outcome result = Outcome::BadPacket;
   Packet packet{};
   if (source && data && ((len == int(fg3::DATA) &&
-      (!memcmp(data, "FG3D", 4) || !memcmp(data, "FG3U", 4))) ||
+      (!memcmp(data, "FG3D", 4) || !memcmp(data, "FG3U", 4)
+#ifdef FIREGUARD_BOOT_TRIAL
+       || !memcmp(data,"FG4H",4) || !memcmp(data,"FG4R",4)
+#endif
+      )) ||
       (len == int(fg3::CONTROL) && !memcmp(data, "FG3P", 4)))) {
     const Binding *route = fg3::route(registry, roomCount, data);
     if (!route) result = Outcome::RoomMismatch;

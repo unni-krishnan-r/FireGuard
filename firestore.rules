@@ -18,6 +18,47 @@ service cloud.firestore {
         allow get: if operator();
         allow list: if operator() && request.query.limit <= 60;
       }
+      // Disposable synthetic sessions only. Both UIDs are assigned by the fixture.
+      function drill() {
+        return get(/databases/$(database)/documents/environments/synthetic/streams/$(stream)/sessions/$(sid)/drill/current).data;
+      }
+      function participant() {
+        return operator() && request.auth.uid in [drill().user, drill().officer];
+      }
+      function changesOnly(field) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field]);
+      }
+      match /drill/current {
+        allow get: if participant();
+        allow update: if participant() && request.auth.uid == resource.data.officer
+          && changesOnly('stage')
+          && ((resource.data.stage == 'ready' && request.resource.data.stage == 'requested')
+            || (resource.data.stage == 'active' && request.resource.data.stage == 'clearing'));
+      }
+      match /drillAlerts/{incident} {
+        function stamp(field) {
+          return changesOnly(field) && resource.data[field] == null
+            && request.resource.data[field] == request.time;
+        }
+        function receipt(role) {
+          return request.auth.uid == drill()[role]
+            && (stamp(role + 'Delivered') ||
+              (resource.data[role + 'Delivered'] != null && stamp(role + 'Acknowledged')));
+        }
+        allow get: if participant() && resource.data.room == drill().room;
+        allow update: if participant() && resource.data.room == drill().room
+          && resource.data.synthetic == true && resource.data.resolved == null
+          && (receipt('user') || receipt('officer'));
+      }
+    }
+    // Disposable multi-building projections. Only the emulator worker writes.
+    match /environments/synthetic/buildingUsers/{uid} {
+      function self() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'password';
+      }
+      allow get: if self();
+      match /sites/{site} { allow get: if self(); }
     }
     // No client grants, event mutations or other access.
   }

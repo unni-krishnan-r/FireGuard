@@ -171,6 +171,11 @@ def main(*, viewer_password=None):
         print(encode(dict(preflight="passed", room=room, checkpoint_exists=db.exists(), port_opened=False,
                           expected_first_generation=None if db.exists() else first_generation(root, binding))))
         return
+    # First-acquisition tooling cannot bypass the paired site's reservation
+    # fence or its cross-profile owner lock.
+    if ((root.parent/"commission.json").exists() or (db.parent/"commissioned-fg3.sqlite").exists()
+            or any(db.parent.glob("local-restart-*"))):
+        raise ValueError("paired site requires room_monitor")
     usb = [p["device"] for p in ports() if (p["vid"], p["pid"]) == (0x10c4, 0xea60)]
     resume = args.resume_origin is not None
     origin = args.resume_origin if resume else 0.

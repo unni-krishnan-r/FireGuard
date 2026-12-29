@@ -165,19 +165,29 @@ class Store:
     """One local writer. Never silently erase unknown or damaged databases."""
     version = None  # Legacy callers (including the isolated v2 lab) use STORE.
 
-    def __init__(self, path: Path, monitor: Monitor, limit: int = 10000, *, binding=None):
+    def __init__(self, path: Path, monitor: Monitor, limit: int = 10000, *, binding=None,
+                 inspect_only=False):
         self.limit = limit
         self.background_active = False
         self.stats = Counter()
         self.failed = False
-        path.parent.mkdir(parents=True, exist_ok=True)
+        self.inspect_only = inspect_only
+        if not inspect_only:
+            path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists()
-        self.db = sqlite3.connect(path, timeout=BUSY_MS / 1000)
+        if inspect_only:
+            # A closed checkpoint, under the caller's site lock. Never ignore
+            # a WAL or hot journal when inspecting the persisted cursor.
+            if new or any(Path(str(path)+suffix).exists() for suffix in ("-wal", "-journal")):
+                raise ValueError("checkpoint requires SQLite reconciliation")
+            self.db = sqlite3.connect(path.resolve().as_uri()+"?mode=ro&immutable=1", uri=True)
+        else:
+            self.db = sqlite3.connect(path, timeout=BUSY_MS / 1000)
         try:
             self.db.execute("PRAGMA trusted_schema=OFF")
             # A second cold monitor must never replace a newer incident. Hold
             # ownership across transactions, including while waiting for input.
-            if self.db.execute("PRAGMA locking_mode=EXCLUSIVE").fetchone() != ("exclusive",):
+            if not inspect_only and self.db.execute("PRAGMA locking_mode=EXCLUSIVE").fetchone() != ("exclusive",):
                 raise sqlite3.OperationalError("cannot reserve checkpoint")
             signature = fingerprint(encode(asdict(monitor.cfg)))
             version = self.version or STORE
@@ -204,10 +214,13 @@ class Store:
             if (bool(bound) != (binding is not None) or bound and
                     self.db.execute("SELECT body FROM session_binding").fetchall() != [(encode(binding.public()),)]):
                 raise ValueError("checkpoint session mismatch")
-            if self.db.execute("PRAGMA journal_mode=WAL").fetchone() != ("wal",):
-                raise sqlite3.OperationalError("WAL unavailable")
-            self.db.execute("PRAGMA synchronous=FULL")
-            self.db.execute("BEGIN IMMEDIATE")
+            if inspect_only:
+                self.db.execute("BEGIN")
+            else:
+                if self.db.execute("PRAGMA journal_mode=WAL").fetchone() != ("wal",):
+                    raise sqlite3.OperationalError("WAL unavailable")
+                self.db.execute("PRAGMA synchronous=FULL")
+                self.db.execute("BEGIN IMMEDIATE")
             sources = {}
             for row_id, data, checksum in self.db.execute("SELECT id,body,checksum FROM rooms"):
                 item = _checked(data, checksum)
@@ -220,7 +233,8 @@ class Store:
                 sources[fingerprint(encode([name, synthetic]))[:16], room] = item["key"]
             for row in self.db.execute("SELECT id,body,checksum,attempts,due,dead FROM pending"):
                 _pending(row, sources, monitor.cfg.version)
-            self.db.execute("CREATE INDEX IF NOT EXISTS pending_status ON pending(dead)")
+            if not inspect_only:
+                self.db.execute("CREATE INDEX IF NOT EXISTS pending_status ON pending(dead)")
             self._validate_storage()
             self.db.commit()
         except (KeyError, TypeError, RecursionError, IndexError) as exc:

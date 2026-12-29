@@ -1,6 +1,9 @@
 // Sanitized RoomNode. LocalConfig supplies this room and its Gateway destination.
 #include <FireGuardRadio.h>
 #include <RoomProof.h>
+#ifdef FIREGUARD_BOOT_TRIAL
+#include "BootContext.h"
+#endif
 #if __has_include("EnrollmentPin.h")
 #include "EnrollmentPin.h"
 #else
@@ -35,7 +38,11 @@ void receiveProof(const uint8_t *address, const uint8_t *data, int len) {
     return;
   }
   if (address && data && len == int(fg3::CONTROL) &&
-      sameField(gatewayPeer.address, address) && !memcmp(data, "FG3Q", 4) &&
+      sameField(gatewayPeer.address, address) && (!memcmp(data, "FG3Q", 4)
+#ifdef FIREGUARD_BOOT_TRIAL
+        || !memcmp(data,"FG4A",4) || !memcmp(data,"FG4C",4)
+#endif
+      ) &&
       fg3::route(&gatewayPeer, 1, data)) {
     if (xQueueSend(commands, data, 0) != pdTRUE) {
       portENTER_CRITICAL(&proofMux);
@@ -151,6 +158,14 @@ void readSensors(Reading &r) {
   r.ms = millis();
 }
 
+bool beginReservation() {
+#ifdef FIREGUARD_BOOT_TRIAL
+  return proof.reserve(enrollmentPin, gatewayPeer, bootContext);
+#else
+  return proof.reserve(enrollmentPin, gatewayPeer);
+#endif
+}
+
 bool initializeNode() {
   if (!commands) commands = xQueueCreate(4, sizeof(fg3::Request));
   if (!hints) hints = xQueueCreate(1, sizeof(discovery::Message));
@@ -162,7 +177,7 @@ bool initializeNode() {
     return false;
   }
   xQueueReset(hints);
-  if (!proof.started() && !proof.reserve(enrollmentPin, gatewayPeer))
+  if (!proof.started() && !beginReservation())
     Serial.println("[ERROR] identity storage unavailable; no verified samples");
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, gatewayPeer.address, 6);
@@ -249,6 +264,24 @@ void loop() {
   uint32_t now = millis();
   serviceRadio(radio, now, initializeNode);
   if (radio.ready) discover(millis());
+#ifdef FIREGUARD_BOOT_TRIAL
+  if (!proof.released()) {
+    static uint32_t lastOffer = 0;
+    if (radio.ready && tracker.linked) {
+      fg3::Request reply;
+      if (xQueueReceive(commands, &reply, 0) == pdTRUE)
+        proof.accept(enrollmentPin,gatewayPeer,reply);
+      if (uint32_t(now-lastOffer) >= SEND_MS) {
+        lastOffer = now;
+        fg3::Frame offer;
+        if (proof.offer(gatewayPeer,offer))
+          esp_now_send(gatewayPeer.address,offer.raw,sizeof(offer));
+      }
+    }
+    delay(5);
+    return;
+  }
+#endif
   if (uint32_t(now - lastSendTime) >= SEND_MS) {
     lastSendTime = now;
     proof.invalidate();
@@ -258,16 +291,20 @@ void loop() {
     portEXIT_CRITICAL(&proofMux);
     if (dropped) Serial.printf("[RX] dropped challenges=%lu\n", (unsigned long)dropped);
     if (sequenceNumber == UINT32_MAX) {
-      if (radio.ready && !proof.reserve(enrollmentPin, gatewayPeer))
+      if (radio.ready && !beginReservation())
         Serial.println("[ERROR] generation unavailable");
       if (!radio.ready) return;  // never wrap without a reservation
       sequenceNumber = 0;
+#ifdef FIREGUARD_BOOT_TRIAL
+      return;
+#endif
     }
     readSensors(reading);
     if (radio.ready && tracker.linked) {
       fg3::Frame frame{};
       if (!proof.encode(reading, frame)) {
         Serial.println("[ERROR] signing unavailable");
+      delay(5);
         return;
       }
       esp_err_t result = esp_now_send(gatewayPeer.address, frame.raw, sizeof(frame));

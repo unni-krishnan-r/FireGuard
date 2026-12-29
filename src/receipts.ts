@@ -90,9 +90,22 @@ const severities = ['UNKNOWN', 'NORMAL', 'WATCH', 'WARNING', 'CRITICAL']
 const health = ['STARTUP', 'HEALTHY', 'DEGRADED', 'STALE', 'OFFLINE', 'RECOVERING']
 const identifier = (id: unknown) => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id)
 type Point = { at: number; room: string }
-type Verification = {transport?:'rtdb'|'usb'; ms:number; staleMs:number; state:Transition; faults:string[]}
+export type Channel = 'temp'|'humidity'|'mq2'|'optical'
+type Verification = {transport?:'rtdb'|'usb'; ms:number; staleMs:number; publicationMs?:number; state:Transition; faults:string[]; invalid:Channel[]}
 export type Reading = Point & { kind: 'telemetry'; temp: number | null; humidity: number | null; mq2: number | null; optical: number | null; verified?:Verification }
-export type Transition = Point & { kind: 'incident' | 'health' | 'severity'; severity: string; health: string; action: string; incident: string | null; caution?: string }
+export type Transition = Point & { kind: 'incident' | 'health' | 'severity'; severity: string; health: string; action: string; incident: string | null; caution?: string; verifiedMs?: number }
+
+const channels = {temp:'TEMP',humidity:'HUM',mq2:'GAS',optical:'OPTICAL'}
+export function measurementLabel(last:Reading|undefined, key:Channel, fresh:string) {
+  const faults = last?.verified?.faults ?? []
+  const prefix = channels[key]+'_'
+  if (last?.verified?.invalid.includes(key) || faults.includes(prefix+'INVALID')) return 'Invalid'
+  if (last?.[key] == null || faults.includes(prefix+'UNAVAILABLE')) return 'Unavailable'
+  if (fresh === 'Stale' || faults.includes(prefix+'STALE')) return 'Stale'
+  if (fresh !== 'Receiving') return 'Last known'
+  if ((key==='mq2' || key==='optical') && (last[key]===0 || last[key]===4095)) return 'Saturated'
+  return ''
+}
 
 // Interpret only known v1 reason codes. Do not render free-form source text.
 export function recoveryCaution(reasons: unknown, health: string) {
@@ -141,6 +154,7 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
   } else if (fg3 !== undefined) throw Error('Unexpected FG3 receipt')
   if (kind === 'telemetry') {
     const f = p.fields
+    if (!f || typeof f!=='object' || Array.isArray(f)) throw Error('Invalid sensor fields')
     const reading:Reading = {kind, at, room, temp: sensor(f.temperature_c, -40, 80), humidity: sensor(f.humidity_pct, 0, 100),
       mq2: sensor(f.mq2_adc, 0, 4095, true), optical: sensor(f.flame_adc, 0, 4095, true)}
     if (fg3) {
@@ -157,7 +171,11 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
         throw Error('Invalid FG3 decision')
       const caution = pendingRecovery ? 'Recovery pending confirmation' :
         recovery === 'continuity_guard' ? 'Recovery reported · continuity guarded' : recoveryCaution(faults,quality)
-      reading.verified = {transport:fg3.transport, ms:fg3.verified_ms, staleMs:stale_ms, faults,
+      const fields = {temp:f.temperature_c,humidity:f.humidity_pct,mq2:f.mq2_adc,optical:f.flame_adc}
+      const invalid = (Object.keys(fields) as Channel[]).filter(key =>
+        fields[key] && fields[key].quality !== 'unavailable' && reading[key] === null)
+      reading.verified = {transport:fg3.transport, ms:fg3.verified_ms, staleMs:stale_ms, faults, invalid,
+        ...(fg3.transport==='rtdb' && fg3.publication_ms===20000 ? {publicationMs:20000} : {}),
         state:{at, room, kind:'health', severity, health:quality, action:'state', incident, caution}}
     }
     return reading
@@ -168,6 +186,7 @@ export async function decodeReceipt(session: Session, id: string, data: Record<s
       (kind === 'incident' && (!p.incident_id || !['open','escalate','close'].includes(p.action))))
     throw Error('Invalid transition')
   return {kind, at, room, severity: p.severity, health: p.health, action: p.action, incident: p.incident_id,
+    verifiedMs: fg3?.verified_ms ?? undefined,
     caution: recoveryCaution(p.reasons, p.health)}
 }
 
@@ -214,6 +233,11 @@ export function verifiedFreshness(last:Reading|undefined, state:Transition|undef
   if (report.acquisition === 'disconnected' || link?.coverage === 'disconnected') return 'Disconnected'
   if (link?.coverage !== 'verified') return 'Unverified'
   return 'Receiving'
+}
+
+export function sensorHealth(health: string | undefined, historical: boolean) {
+  if (!health) return 'Unavailable'
+  return historical ? 'Last known · ' + health : health
 }
 
 export function freshness(at: number | undefined, advanced: number | undefined, now: number, confirmed: boolean, initial: number) {

@@ -27,26 +27,10 @@ def launch():
         raise ValueError("unexpected commission")
     os.environ.setdefault("GOOGLE_CLOUD_PROJECT", plan["project"])
     os.environ.setdefault("FIREGUARD_COMMISSION", binding["destination"]+"/"+binding["demo_id"])
-    # Only an explicitly selected, independently reconciled restart can
-    # advance the expected generation. room_monitor also checks the DB head.
-    args = sys.argv[1:]
-    extra = []
-    if args:
-        from section1_capture import _Protected, registration
-        if len(args) != 2 or args[0] != "--confirmed-boot" or not args[1].isdecimal():
-            raise ValueError("unknown launch options")
-        expected = int(args[1])
-        board = root/"C3D-ESP1"
-        local, _ = registration(board)
-        record = board/"working"/f"section2-confirmed-boot-{expected}.dpapi"
-        if record.is_symlink() or record.is_junction():
-            raise ValueError("invalid restart record")
-        evidence = json.loads(_Protected(record).read_bytes())
-        if (evidence["binding"] != local.public() or evidence["expected"] != expected
-                or evidence["prior"] != expected-1 or not evidence["reason"]):
-            raise ValueError("reservation mismatch")
-        extra = ["--generation", str(expected)]
-    sys.argv = [sys.argv[0], "--commission", str(root/"commission.json"), "--relay", str(root/"engine.json"), *extra]
+    # The historical boot record is a lower bound, never a reusable permit.
+    if sys.argv[1:]:
+        raise ValueError("supervised reservation required")
+    sys.argv = [sys.argv[0], "--commission", str(root/"commission.json"), "--relay", str(root/"engine.json")]
     report("Starting receiver. Waiting for Engine password.")
     room_monitor.main(report=report)
 
@@ -58,7 +42,7 @@ if __name__ == "__main__":
         report("Stopped by operator")
         print("Monitoring stopped. Checkpoint retained.")
     except Exception as exc:
-        safe = {"reservation mismatch", "authentication hold", "checkpoint hold",
+        safe = {"reservation mismatch", "authentication hold", "checkpoint hold", "supervised reservation required",
                 "relay authorization or protocol hold", "clock hold", "unexpected commission"}
         message = "Monitoring stopped. " + (str(exc) if str(exc) in safe else type(exc).__name__)
         report(message)

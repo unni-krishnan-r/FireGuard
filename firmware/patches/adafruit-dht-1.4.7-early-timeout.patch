@@ -1,0 +1,16 @@
+--- a/DHT.cpp
++++ b/DHT.cpp
+@@ -308,5 +308,13 @@
+     for (int i = 0; i < 80; i += 2) {
+       cycles[i] = expectPulse(LOW);
++      if (cycles[i] == TIMEOUT) {
++        _lastresult = false;
++        return false;
++      }
+       cycles[i + 1] = expectPulse(HIGH);
++      if (cycles[i + 1] == TIMEOUT) {
++        _lastresult = false;
++        return false;
++      }
+     }
+   } // Timing critical code is now complete.

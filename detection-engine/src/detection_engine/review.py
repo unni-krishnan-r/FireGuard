@@ -131,8 +131,10 @@ class Reviews:
             previous = digest
         if (n, previous) != (total, chain) or session >= 2**63-1:
             raise ValueError("inconsistent review journal or receiver epoch")
-        self.session = session + 1
-        self._set_head(self.session, n, previous)
+        self.session = session
+        if not self.inspect_only:
+            self.session += 1
+            self._set_head(self.session, n, previous)
 
     def unresolved(self, room):
         return self.db.execute("SELECT count(*) FROM evidence e WHERE room=? AND " + OPEN,

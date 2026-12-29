@@ -14,7 +14,7 @@ from .references import init_references, restore_references, stage_reference
 class ProofStore(Reviews, ContinuityStore):
     version = 5
 
-    def __init__(self, path, monitor, limit, *, binding, keys, policy, reviewers=None):
+    def __init__(self, path, monitor, limit, *, binding, keys, policy, reviewers=None, inspect_only=False):
         self.binding = binding
         self.keys = keys
         self.heads = {}
@@ -23,7 +23,7 @@ class ProofStore(Reviews, ContinuityStore):
         self.reviewers = roster(reviewers)
         self.context = fingerprint(encode([binding.public(), asdict(monitor.cfg), policy, self.reviewers,
             {r: mac(k, b"FG3 enrollment check").hex() for r, k in keys.items()}]))
-        super().__init__(path, monitor, limit, binding=binding)
+        super().__init__(path, monitor, limit, binding=binding, inspect_only=inspect_only)
 
     def _initialize(self):
         super()._initialize()

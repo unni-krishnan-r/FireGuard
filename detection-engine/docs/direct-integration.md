@@ -1,5 +1,7 @@
 # FireGuard direct integration · 22 December 2026
 
+**26 December update.** For the paired ESP1 site, begin with [H4.15 read-only preflight and supervised recovery](H4.15_SECURE_GENERATION_RECOVERY_REPORT.md#owner-procedure). The ordinary launcher below resumes an already verified local boot.
+
 This guide describes the deployed USB version. The [wireless MainUnit and Firebase guide](wireless-firebase.md) covers the prepared upgrade and its separate deployment requirements.
 
 ## Start FireGuard

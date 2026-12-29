@@ -162,7 +162,8 @@ def restore_references(store):
                 model.issue, model.blocked = "invalid", True
             else:
                 # Persist the wall high-water mark even across repeated receiver opens.
-                _save(store, room, cursor, model)
+                if not store.inspect_only:
+                    _save(store, room, cursor, model)
             state.baseline = model
         store._references[room] = model
         store.reference_state[room] = "restored" if model.ready else model.status()

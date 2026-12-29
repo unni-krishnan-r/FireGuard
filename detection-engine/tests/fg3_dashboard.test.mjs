@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {sessions, indexed, project, verifiedFreshness, statusState, validRegistry} from '../../src/receipts.ts'
+import {sessions, indexed, project, verifiedFreshness, statusState, validRegistry, sensorHealth, measurementLabel} from '../../src/receipts.ts'
 
 const session = sessions.find(s=>s.fg3)
 const room = session.rooms[0]
@@ -12,14 +12,28 @@ const report = {schema:'fireguard.status.v1', binding:session.binding, updated_m
   detection:'healthy', acquisition:'degraded', storage:'healthy', sync:'healthy', pending:0, deferred:0, dead:0,
   fg3:Object.fromEntries(session.rooms.map(r=>[r,{coverage:'verified',review:false}]))}
 
-function sample(verification, scope=session) {
+function sample(verification, scope=session, fields={temperature_c:{quality:'valid',value:26}}) {
   const body = JSON.stringify({schema:'fireguard.proposal.v1', stream:scope.stream, synthetic:true,
     notice:'MOCK SERIAL / SYNTHETIC / EXPERIMENTAL / NOT VALIDATED FOR FIRE SAFETY',
     idempotency_key:id, room:scope.rooms[0], kind:'telemetry', at_s:2,
-    payload:{sequence:1,fg3:verification,fields:{temperature_c:{quality:'valid',value:26}}}})
+    payload:{sequence:1,fg3:verification,fields}})
   return indexed(scope,id,{body,checksum:createHash('sha256').update(body).digest('hex'),
     acquisition_id:scope.binding.acquisition_id,at:2,sample_room:scope.rooms[0]},'sample_room',scope.rooms[0])
 }
+
+test('authenticated partial channels keep numeric siblings and distinguish faults from age',async()=>{
+  const reading=await sample({...fg3,health:'DEGRADED'},session,{
+    temperature_c:{quality:'invalid',value:99},humidity_pct:{quality:'unavailable',value:null},
+    mq2_adc:{quality:'valid',value:0},flame_adc:{quality:'valid',value:1805}})
+  assert.equal(reading.temp,null)
+  assert.equal(measurementLabel(reading,'temp','Receiving'),'Invalid')
+  assert.equal(measurementLabel(reading,'humidity','Receiving'),'Unavailable')
+  assert.equal(reading.mq2,0)
+  assert.equal(measurementLabel(reading,'mq2','Receiving'),'Saturated')
+  assert.equal(measurementLabel(reading,'optical','Stale'),'Stale')
+  assert.equal(measurementLabel(reading,'optical','Disconnected'),'Last known')
+  assert.equal(reading.optical,1805)
+})
 
 test('only an opted-in synthetic session accepts a verified projection',async()=>{
   assert(!validRegistry([{...session,binding:{...session.binding,environment:'operational'}}],'operational'))
@@ -70,4 +84,17 @@ test('newest room decision survives reordered listeners and does not erase newer
   const close = {...earlier,kind:'incident',action:'close',incident,at:3}
   assert.equal(project(session,[close,hot]).rooms[0].active,null)
   assert.throws(()=>project(session,[hot,{...earlier,at:2}]),/Inconsistent/)
+})
+
+test('restored healthy receipts stay historical through disconnection and proof recovery',async()=>{
+  const last = await sample({...fg3,health:'HEALTHY',severity:'NORMAL'})
+  const state = project(session,[last]).rooms[0].state
+  for (const coverage of ['unverified','disconnected','awaiting_proof','proof_expired','verified']) {
+    const current = {...report,fg3:{[room]:{coverage,review:false}}}
+    const fresh = verifiedFreshness(last,state,10001,current)
+    assert.equal(sensorHealth(state.health,fresh!=='Receiving'),
+      coverage==='verified'?'HEALTHY':'Last known · HEALTHY')
+  }
+  assert.equal(sensorHealth(state.health,verifiedFreshness(last,state,16000,report)!=='Receiving'),
+    'Last known · HEALTHY')
 })
