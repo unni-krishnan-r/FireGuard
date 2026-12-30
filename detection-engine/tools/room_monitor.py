@@ -244,7 +244,8 @@ def main(*, password=None, seconds=None, report=None):
     parser.add_argument("--build", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--check-state", action="store_true", help="read-only site preflight, no port or viewer")
-    parser.add_argument("--inspect-rom", metavar="COMx|mounted", help="manual ROM diagnostics only, no recovery")
+    parser.add_argument("--inspect-rom", metavar="COMx|mounted|bench",
+                        help="ESP1 read-only ROM inspection. bench requires separate H5.3-C authorization")
     parser.add_argument("--recover-rom", metavar="COMx|mounted", help="supervised local restart with ESP1 in manual ROM")
     parser.add_argument("--handoff-wireless", action="store_true", help="approved exclusive mounted RTDB handoff")
     parser.add_argument("--pilot",action="store_true",help="verified provider time and 20-second routine Wi-Fi publication")
@@ -255,7 +256,7 @@ def main(*, password=None, seconds=None, report=None):
         parser.error("pilot requires a commissioned Wi-Fi receiver")
     if args.inspect_rom is not None and (not args.inspect_rom or args.recover_rom is not None
                                          or args.check_state or args.commission or args.relay or args.port):
-        parser.error("use --inspect-rom COMx alone")
+        parser.error("use --inspect-rom COMx, mounted or bench alone")
     root = Path(os.environ["LOCALAPPDATA"])/"FireGuard/private/C3D-ESP1"
     if args.handoff_wireless and (args.recover_rom!="mounted" or not args.commission or not args.relay
                                   or args.check_state or args.inspect_rom or args.port):
@@ -271,6 +272,9 @@ def run(root, parser, args, password, seconds, report):
     local, keys = registration(root)
     before = recovery.snapshot(root, local, keys)
     if args.inspect_rom:
+        if args.inspect_rom == "bench":
+            from gateway_diagnostic import run as bench_inspection
+            return bench_inspection(root, local, keys, before, board="ESP1")
         port = mounted_port() if args.inspect_rom == "mounted" else args.inspect_rom
         return recovery.diagnose(root, local, keys, before, port)
     if args.check_state:

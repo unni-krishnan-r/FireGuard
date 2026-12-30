@@ -198,23 +198,28 @@ def manual_rom(private, port, mac):
             rom.flush_input()
         with stage("ROM sync"):
             sync_rom(rom, device)
-        with stage("station identity"):
-            require(bytes(rom.read_mac()).hex(":") == mac)
-        with stage("chip revision"):
-            require(rom.get_chip_revision() == 301 and "ESP32-D0WD-V3" in rom.get_chip_description())
-        with stage("security flags"):
-            require(not rom.get_flash_encryption_enabled() and not rom.get_secure_boot_enabled()
-                    and not rom.secure_download_mode)
-        with stage("flash attach"):
-            esptool.attach_flash(rom)
-        with stage("flash ID"):
-            require((rom.flash_id() >> 16) & 255 == 22)
-        with stage("flash parameters"):
-            rom.flash_set_parameters(4194304)
+        verify_rom(rom, mac, esptool)
         yield rom
     finally:
         with stage("serial close"):
             device.close()
+
+
+def verify_rom(rom, mac, esptool):
+    """Common post-sync guards for the registered 4 MiB ESP32 boards."""
+    with stage("station identity"):
+        require(bytes(rom.read_mac()).hex(":") == mac)
+    with stage("chip revision"):
+        require(rom.get_chip_revision() == 301 and "ESP32-D0WD-V3" in rom.get_chip_description())
+    with stage("security flags"):
+        require(not rom.get_flash_encryption_enabled() and not rom.get_secure_boot_enabled()
+                and not rom.secure_download_mode)
+    with stage("flash attach"):
+        esptool.attach_flash(rom)
+    with stage("flash ID"):
+        require((rom.flash_id() >> 16) & 255 == 22)
+    with stage("flash parameters"):
+        rom.flash_set_parameters(4194304)
 
 
 def inspect_rom(rom, mac, image, key):

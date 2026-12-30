@@ -226,13 +226,18 @@ def inspect_gateway(rom, mac, image, merged):
         require(bytes(rom.read_mac()).hex(":")==mac)
 
 
+def gateway_inputs(root):
+    identities = json.loads(_Protected(root.parent/"C3C-identities.dpapi").read_bytes().decode("utf-8-sig"))
+    mac = identities["ESP-M"]["station_mac"].lower()
+    require(mac==json.loads(regular(root/"plan.json").read_bytes(),object_pairs_hook=_unique)["gateway"]["mac"].lower())
+    image, merged = gateway_release(root)
+    return mac, image, merged
+
+
 def diagnose_gateway(root, local, keys, before, port):
     require(sys.stdin.isatty())
     with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-        identities = json.loads(_Protected(root.parent/"C3C-identities.dpapi").read_bytes().decode("utf-8-sig"))
-        mac = identities["ESP-M"]["station_mac"].lower()
-        require(mac==json.loads(regular(root/"plan.json").read_bytes(),object_pairs_hook=_unique)["gateway"]["mac"].lower())
-        image, merged = gateway_release(root)
+        mac, image, merged = gateway_inputs(root)
         with manual_rom(root.parent, port, mac) as rom:
             inspect_gateway(rom, mac, image, merged)
     require(snapshot(root,local,keys)==before)

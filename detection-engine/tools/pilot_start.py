@@ -62,7 +62,8 @@ def observe(relay, binding, keys, seconds=30):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
-    parser.add_argument("mode",choices=["check","observe","inspect-gateway","handoff","resume"],nargs="?",default="check")
+    parser.add_argument("mode",choices=["check","observe","inspect-gateway","diagnose-gateway","handoff","resume"],
+                        nargs="?",default="check")
     args = parser.parse_args()
     private = Path(os.environ["LOCALAPPDATA"])/"FireGuard/private"
     path = private/"commission.json"
@@ -75,12 +76,15 @@ def main():
     target = binding["destination"]+"/"+binding["demo_id"]
     os.environ.setdefault("GOOGLE_CLOUD_PROJECT",config["project"])
     os.environ.setdefault("FIREGUARD_COMMISSION",target)
-    if args.mode=="inspect-gateway":
+    if args.mode in ("inspect-gateway", "diagnose-gateway"):
         root = private/"C3D-ESP1"
         recovery = room_monitor.recovery
         with recovery.owner(root):
             local,keys = registration(root)
             before = recovery.snapshot(root,local,keys)
+            if args.mode=="diagnose-gateway":
+                from gateway_diagnostic import run
+                return run(root, local, keys, before)
             return recovery.diagnose_gateway(root,local,keys,before,room_monitor.mounted_port("ESP-M"))
     if args.mode in ("check", "observe"):
         local,keys = registration(private/"C3D-ESP1")

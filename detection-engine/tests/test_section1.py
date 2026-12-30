@@ -104,7 +104,8 @@ def test_reconciled_first_reservation(tmp_path, monkeypatch):
         record[key] = saved
 
 
-def test_read_reserved_floor_rejects_wrong_key_damaged_record_and_bad_inverse():
+def reserved_partition(floor, *, inverse=None, key=KEYS[R]):
+    """Synthetic NVS partition for the release's single-chunk enrollment format."""
     import struct
     page = bytearray(b"\xff"*4096)
     struct.pack_into("<II", page, 0, 0xfffffffe, 1)
@@ -127,17 +128,19 @@ def test_read_reserved_floor_rejects_wrong_key_damaged_record_and_bad_inverse():
         entry(1, name, 0x48, struct.pack("<IBB", len(data), 1, 0))
 
     entry(0, b"fireguard3", 1, b"\x01")
-    blob(b"auth", KEYS[R])
+    blob(b"auth", key)
     blob(b"complete", b"\x01")
-    start = index
-    for inverse in (0, 2**64-4):
-        index = start
-        blob(b"floor", struct.pack("<QQ", 3, inverse))
-        data = bytes(page)+b"\xff"*0x4000
-        if not inverse:
-            with pytest.raises(ValueError):
-                reservation.read_floor(data, KEYS[R])
-    assert reservation.read_floor(data, KEYS[R]) == (3, inverse)
+    if inverse is None:
+        inverse = 2**64-1-floor
+    blob(b"floor", struct.pack("<QQ", floor, inverse))
+    return bytes(page)+b"\xff"*0x4000
+
+
+def test_read_reserved_floor_rejects_wrong_key_damaged_record_and_bad_inverse():
+    with pytest.raises(ValueError):
+        reservation.read_floor(reserved_partition(3, inverse=0), KEYS[R])
+    data = reserved_partition(3)
+    assert reservation.read_floor(data, KEYS[R]) == (3, 2**64-4)
     with pytest.raises(ValueError):
         reservation.read_floor(data, bytes(32))
     with pytest.raises(ValueError):
