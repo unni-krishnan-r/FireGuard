@@ -86,8 +86,16 @@ def listen(device, *, passive):
             data.extend(chunk)
             if any(marker in data for marker in APPLICATION):
                 raise InspectionHold("Hold. Application output detected.")
-            if len(data) > 1024 or re.search(rb"[^\r\n -~]", data):
-                raise InspectionHold("Hold. Corrupt or excessive serial output.")
+            if len(data) > 1024:
+                raise InspectionHold("Hold. excessive serial output (over 1024 bytes).")
+            invalid = re.search(rb"[^\r\n -~]", data)
+            if invalid:
+                # Report counts only. Reject the entire capture, including any valid-looking suffix.
+                count = len(re.findall(rb"[^\r\n -~]", data))
+                phase = "passive" if passive else "manual"
+                raise InspectionHold(f"Hold. Corrupt {phase} serial output. "
+                                     f"{count} non-text bytes in {len(data)} received so far, "
+                                     f"first at offset {invalid.start()}.")
             quiet = time.monotonic() + .4
         elif data and time.monotonic() >= quiet:
             match = DOWNLOAD.fullmatch(data.replace(b"\r\n", b"\n").lstrip(b"\n"))
@@ -141,6 +149,14 @@ def synchronize(device, base):
 
 @contextmanager
 def session(identity, tool, base, mac):
+    with synchronized_connection(identity, base) as rom:
+        verify_rom(rom, mac, tool)
+        yield rom
+
+
+@contextmanager
+def synchronized_connection(identity, base):
+    """One bounded ROM connection. Caller must verify identity before use."""
     with stage("bench serial open"):
         device = BenchSerial(port=None, baudrate=115200, timeout=.1, write_timeout=1,
                              bytesize=8, parity="N", stopbits=1, xonxoff=False, rtscts=False, dsrdtr=False)
@@ -163,10 +179,9 @@ def session(identity, tool, base, mac):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             with stage("bench ROM sync"):
                 rom, attempt = synchronize(device, base)
-        print(f"ROM synchronized on request {attempt}. Checking registered device.", flush=True)
+        print(f"ROM synchronized on request {attempt}. Checking device identity.", flush=True)
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             device.deadline = time.monotonic() + 45
-            verify_rom(rom, mac, tool)
             yield rom
             with stage("final serial check"):
                 require(time.monotonic() < device.deadline and not device.in_waiting and adapter() == identity)

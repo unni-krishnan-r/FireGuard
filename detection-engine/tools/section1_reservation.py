@@ -75,8 +75,8 @@ def crc(data):
     return zlib.crc32(data, 0xffffffff)
 
 
-def read_floor(nvs, key):
-    """Decode the three active single-chunk NVS blobs used by the release."""
+def decode_nvs(nvs):
+    """Validate and return the active namespaces and records."""
     require(len(nvs) == 0x5000)
     namespaces = {}
     values = {}
@@ -118,6 +118,12 @@ def read_floor(nvs, key):
 
     records = {(name, kind, chunk): value for (ns, name, kind, chunk), value in values.items()
                if namespaces[ns] == b"fireguard3"}
+    return namespaces, records
+
+
+def enrolled_pair(nvs, key):
+    """Validate the three single-chunk blobs. Caller must enforce the phase floor."""
+    _, records = decode_nvs(nvs)
     require(len(records) == 6)
 
     def blob(name):
@@ -129,7 +135,13 @@ def read_floor(nvs, key):
 
     require(blob(b"complete") == b"\x01" and hmac.compare_digest(blob(b"auth"), key))
     floor, inverse = struct.unpack("<QQ", blob(b"floor"))
-    require(0 < floor < 2**64-1 and floor ^ inverse == 2**64-1)
+    require(floor < 2**64-1 and floor ^ inverse == 2**64-1)
+    return floor, inverse
+
+
+def read_floor(nvs, key):
+    floor, inverse = enrolled_pair(nvs, key)
+    require(floor > 0)
     return floor, inverse
 
 

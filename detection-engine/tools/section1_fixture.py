@@ -17,6 +17,10 @@ _BOOT = re.compile(
 
 
 class EnrollmentFixture:
+    greeting = b"FG3 WAIT\r\n"
+    acknowledgement = b"FG3 STORED\r\n"
+    prefix = b"FG3I"
+
     def __init__(self, port):
         if (not port.is_open or port.baudrate != 115200 or port.bytesize != 8 or
                 port.parity != "N" or port.stopbits != 1 or port.xonxoff or port.rtscts or
@@ -41,11 +45,11 @@ class EnrollmentFixture:
             if data != b"\n":
                 continue
             if phase == "ack":
-                return b"FG3 STORED\r\n" if line == b"FG3 STORED\r\n" else b""
-            if line == b"FG3 WAIT\r\n":
+                return self.acknowledgement if line == self.acknowledgement else b""
+            if line == self.greeting:
                 self.phase = "ready"
                 self.until = monotonic() + 1
-                return b"FG3 WAIT\r\n"
+                return self.greeting
             if not _BOOT.fullmatch(line):
                 return b""
             count += 1
@@ -55,7 +59,7 @@ class EnrollmentFixture:
     def write(self, packet):
         ready, self.phase = self.phase == "ready", "hold"
         if (not ready or monotonic() >= self.until or len(packet) != 36 or
-                packet[:4] != b"FG3I" or self.port.in_waiting):
+                packet[:4] != self.prefix or self.port.in_waiting):
             return 0
         # transfer_once suppresses transport diagnostics and wipes its mutable frame.
         written = self.port.write(packet)

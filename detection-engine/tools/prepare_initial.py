@@ -34,9 +34,15 @@ def _pin(plan, bundle, approved, floor):
     for name, expected in config._headers(plan, binding).items():
         if config._input(bundle / name).read_text(encoding="utf-8") != expected:
             raise ValueError
-    staged = config._input(bundle / "enrollment.json")
+    encrypted = approved.suffix == ".dpapi"
+    staged = config._input(bundle / ("enrollment.json.dpapi" if encrypted else "enrollment.json"))
     if staged.samefile(approved):
         raise ValueError
+    if encrypted:
+        from section1_capture import _Protected
+        if (bundle / "enrollment.json").exists():
+            raise ValueError
+        staged, approved = _Protected(staged), _Protected(approved)
     keys = load_keys(staged, binding)
     Gate(keys)
     room = binding.rooms[0]
